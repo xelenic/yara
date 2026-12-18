@@ -114,7 +114,8 @@ class ListQrCodes extends ListRecords
             ->icon(Heroicon::OutlinedSparkles)
             ->visible(fn (): bool => ! QrCode::query()->exists())
             ->modalHeading('Generate gift QR codes')
-            ->modalDescription(fn (): string => 'Creates one unique QR code per gift package. '
+            ->modalDescription(fn (): string => 'Creates one unique QR code per gift, for each of its numbered houses at Yara House '
+                .'(from Yara\'s gift list, separated by commas). Winners are told their house number on screen. '
                 .'Packages without a gift all use the same "try again" QR code, so they don\'t need codes. '
                 .'This can only be done once: after printing, codes can never be regenerated.')
             ->modalSubmitActionLabel('Generate')
@@ -122,22 +123,21 @@ class ListQrCodes extends ListRecords
             ->schema([Grid::make(2)->schema(array_map(
                 fn (Gift $gift): TextInput => TextInput::make($gift->value)
                     ->label($gift->getLabel())
-                    ->suffix('cards')
-                    ->integer()
-                    ->required()
-                    ->minValue(0)
-                    ->maxValue(100000)
-                    ->default($gift->defaultCount()),
+                    ->prefix('House')
+                    ->placeholder('e.g. 4, 23')
+                    ->regex('/^\s*(\d+(\s*,\s*\d+)*)?\s*$/')
+                    ->validationMessages(['regex' => 'Use house numbers separated by commas, e.g. 4, 23.'])
+                    ->default(implode(', ', $gift->houseNumbers())),
                 Gift::cases(),
             ))])
             ->action(function (array $data): void {
                 $gifts = [];
 
-                foreach (Gift::cases() as $gift) {
-                    $gifts[$gift->value] = (int) $data[$gift->value];
-                }
-
                 try {
+                    foreach (Gift::cases() as $gift) {
+                        $gifts[$gift->value] = QrCodeGenerator::parseHouseNumbers($data[$gift->value] ?? null);
+                    }
+
                     $count = app(QrCodeGenerator::class)->generate($gifts);
                 } catch (RuntimeException|InvalidArgumentException $e) {
                     Notification::make()->danger()->title('QR codes were not generated')->body($e->getMessage())->send();
@@ -173,7 +173,7 @@ class ListQrCodes extends ListRecords
     {
         $baseUrl = rtrim((string) config('promo.qr_base_url'), '/');
 
-        $message = 'You get a ZIP with print-ready cards on your card artwork: a separate PDF for each gift '
+        $message = 'You get a ZIP with print-ready cards on your card artwork: one PDF with all '.QrCode::query()->count().' gift cards '
             .'(one card per gift package), plus one try-again card for every package without a gift. '
             .'It also has the bare QR images and a CSV list. '
             .'Gift codes link to '.$baseUrl.'/r/… and the try-again code to '.$baseUrl.'/try-again. '

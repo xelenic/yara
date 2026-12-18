@@ -8,11 +8,14 @@ use setasign\Fpdi\PdfParser\PdfParser;
 use setasign\Fpdi\PdfParser\StreamReader;
 use setasign\Fpdi\PdfReader\PdfReader;
 
+/** Smart TVs get houses 1, 2, …; power banks the numbers after them. */
 function generateCodes(int $smartTvs = 200, int $powerBanks = 200): int
 {
+    $houses = fn (int $from, int $count): array => $count > 0 ? range($from, $from + $count - 1) : [];
+
     return app(QrCodeGenerator::class)->generate([
-        Gift::SmartTv->value => $smartTvs,
-        Gift::PowerBank->value => $powerBanks,
+        Gift::SmartTv->value => $houses(1, $smartTvs),
+        Gift::PowerBank->value => $houses($smartTvs + 1, $powerBanks),
     ]);
 }
 
@@ -57,26 +60,68 @@ it('refuses to generate a second time, because codes are already printed', funct
     expect(QrCode::count())->toBe(2);
 });
 
-it('rejects zero or negative gift numbers', function (int $smartTvs, int $powerBanks) {
-    expect(fn () => generateCodes(smartTvs: $smartTvs, powerBanks: $powerBanks))
-        ->toThrow(InvalidArgumentException::class);
+it('gives each code one of its gift\'s Yara House numbers, every house exactly once', function () {
+    app(QrCodeGenerator::class)->generate([
+        Gift::SmartTv->value => [17],
+        Gift::GalaxyTab->value => [4, 23],
+    ]);
+
+    expect(QrCode::where('gift', Gift::SmartTv)->pluck('house_number')->all())->toBe([17])
+        ->and(QrCode::where('gift', Gift::GalaxyTab)->orderBy('house_number')->pluck('house_number')->all())->toBe([4, 23]);
+});
+
+it('rejects missing, invalid or repeated house numbers', function (array $gifts, string $message) {
+    expect(fn () => app(QrCodeGenerator::class)->generate($gifts))
+        ->toThrow(InvalidArgumentException::class, $message);
 
     expect(QrCode::count())->toBe(0);
 })->with([
-    'no gifts at all' => [0, 0],
-    'negative' => [-1, 5],
+    'no gifts at all' => [['smart_tv' => [], 'power_bank' => []], 'Enter at least one gift'],
+    'house zero' => [['smart_tv' => [0]], 'whole numbers from 1'],
+    'one house for two gifts' => [['smart_tv' => [11], 'power_bank' => [2, 11]], 'House 11 is given more than once'],
+    'unknown gift' => [['grand_prize' => [1]], 'Unknown gift'],
 ]);
 
-it('can be run from the command line, using Yara\'s gift quantities unless told otherwise', function () {
-    $this->artisan('app:generate-qr-codes', ['--smart-tv' => 2])
+it('reads house numbers as the team types them', function (?string $input, array $houses) {
+    expect(QrCodeGenerator::parseHouseNumbers($input))->toBe($houses);
+})->with([
+    ['4, 23', [4, 23]],
+    ['4,23', [4, 23]],
+    [' 17 ', [17]],
+    ['', []],
+    [null, []],
+]);
+
+it('refuses house numbers it can\'t read', function (string $input) {
+    expect(fn () => QrCodeGenerator::parseHouseNumbers($input))
+        ->toThrow(InvalidArgumentException::class, "Can't read house numbers");
+})->with(['four', '4;23', '4,', '-1', '4.5']);
+
+it('puts each of Yara\'s 25 gifts in its own house, numbered 1 to 25', function () {
+    $houses = collect(Gift::cases())->flatMap(fn (Gift $gift): array => $gift->houseNumbers())->sort()->values()->all();
+
+    expect($houses)->toBe(range(1, 25))
+        ->and(Gift::AppleWatch->houseNumbers())->toBe([11])
+        ->and(Gift::GalaxyTab->houseNumbers())->toBe([4, 23]);
+});
+
+it('can be run from the command line, using Yara\'s houses unless told otherwise', function () {
+    $this->artisan('app:generate-qr-codes', ['--smart-tv' => '17,30'])
         ->expectsConfirmation('Generate these codes? This can only be done once.', 'yes')
         ->assertSuccessful();
 
-    expect(QrCode::count())->toBe(26) // Yara's 25 gifts, with a second smart TV
-        ->and(QrCode::where('gift', Gift::SmartTv)->count())->toBe(2)
-        ->and(QrCode::where('gift', Gift::WaveBeamEarbuds)->count())->toBe(5)
-        ->and(QrCode::where('gift', Gift::SonyHeadphones)->count())->toBe(4)
+    expect(QrCode::count())->toBe(26) // Yara's 25 gifts, with a second smart TV in house 30
+        ->and(QrCode::where('gift', Gift::SmartTv)->orderBy('house_number')->pluck('house_number')->all())->toBe([17, 30])
+        ->and(QrCode::where('gift', Gift::SonyHeadphones)->orderBy('house_number')->pluck('house_number')->all())->toBe([10, 15, 18, 22])
         ->and(QrCode::where('gift', Gift::JblGo)->count())->toBe(2);
+});
+
+it('stops on the command line when it can\'t read the house numbers', function () {
+    $this->artisan('app:generate-qr-codes', ['--smart-tv' => 'seventeen'])
+        ->expectsOutputToContain("Can't read house numbers")
+        ->assertFailed();
+
+    expect(QrCode::count())->toBe(0);
 });
 
 it('exports the gift codes plus one shared try-again QR, without saying which gift each code wins', function () {
@@ -142,37 +187,32 @@ function cardTexts(string $pdf): array
     }, range(1, $reader->getPageCount()));
 }
 
-it('puts each gift\'s cards in its own PDF, in serial order', function () {
+it('puts every gift card in one PDF, in serial order, without saying which gift each wins', function () {
     generateCodes(smartTvs: 2, powerBanks: 3);
 
     $files = zipFiles(app(QrCodeExporter::class)->toZip());
 
-    $tvFile = QrCodeExporter::giftCardsFile(Gift::SmartTv);
-    $powerBankFile = QrCodeExporter::giftCardsFile(Gift::PowerBank);
-    $expectedTexts = fn (Gift $gift) => QrCode::where('gift', $gift)->orderBy('id')->pluck('code')->map(fn ($code) => "YR-{$code}")->all();
+    $allCodes = QrCode::orderBy('id')->pluck('code')->map(fn ($code) => "YR-{$code}")->all();
+    $cardFiles = array_values(array_filter(array_keys($files), fn (string $name) => str_starts_with($name, 'cards/')));
 
-    expect($tvFile)->toBe('cards/43-inch-smart-tv-cards.pdf')
-        ->and($powerBankFile)->toBe('cards/power-bank-cards.pdf')
-        ->and(array_keys($files))->toContain($tvFile, $powerBankFile, QrCodeExporter::TRY_AGAIN_CARD_FILE)
-        ->and(cardTexts($files[$tvFile]))->toBe($expectedTexts(Gift::SmartTv))
-        ->and(cardTexts($files[$powerBankFile]))->toBe($expectedTexts(Gift::PowerBank))
+    expect($cardFiles)->toEqualCanonicalizing([QrCodeExporter::GIFT_CARDS_FILE, QrCodeExporter::TRY_AGAIN_CARD_FILE])
+        ->and(cardTexts($files[QrCodeExporter::GIFT_CARDS_FILE]))->toBe($allCodes) // all 5, each once, serial order
         ->and(cardTexts($files[QrCodeExporter::TRY_AGAIN_CARD_FILE]))->toBe(['YR-MERRYXMAS']) // one card, the shared code
         ->and($files['README.txt'])->toContain('READY-TO-PRINT CARDS')
-        ->and($files['README.txt'])->toContain("{$tvFile}\n     2 pages: one card per 43-inch Smart TV package.")
-        ->and($files['README.txt'])->toContain("{$powerBankFile}\n     3 pages: one card per Power Bank package.");
+        ->and($files['README.txt'])->toContain("cards/gift-cards.pdf\n     5 pages: ALL the gift cards, one card per gift package, in serial order (YR-0001 to YR-0005).")
+        ->and($files['README.txt'])->not->toContain('Smart TV')->not->toContain('Power Bank');
 
     // No temporary card PDFs left behind.
     expect(glob(storage_path('app/private/cards-*.pdf')))->toBe([]);
 })->skip(! is_file(__DIR__.'/../../../resources/print/yara-qr-card-placeholder.pdf'), 'Card artwork PDF is not in this checkout.');
 
-it('leaves out the PDF for a gift without any codes', function () {
+it('prints a card for every code it generated, even when a gift has none', function () {
     generateCodes(smartTvs: 3, powerBanks: 0);
 
     $files = zipFiles(app(QrCodeExporter::class)->toZip());
 
-    expect(array_keys($files))->toContain(QrCodeExporter::giftCardsFile(Gift::SmartTv))
-        ->not->toContain(QrCodeExporter::giftCardsFile(Gift::PowerBank))
-        ->and($files['README.txt'])->not->toContain('Power Bank');
+    expect(cardTexts($files[QrCodeExporter::GIFT_CARDS_FILE]))->toHaveCount(3)
+        ->and($files['README.txt'])->toContain('3 pages: ALL the gift cards');
 })->skip(! is_file(__DIR__.'/../../../resources/print/yara-qr-card-placeholder.pdf'), 'Card artwork PDF is not in this checkout.');
 
 it('cleans up if building the cards fails halfway', function () {

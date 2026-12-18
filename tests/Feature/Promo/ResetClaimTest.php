@@ -52,10 +52,8 @@ it('resets the claim and the scan status, so the code is back to new', function 
 
     // A new winner can now claim it through the lucky draw screens.
     $this->withoutVite()->flushSession();
-    $this->post("/r/{$this->qrCode->code}/details", [
-        'first_name' => 'Kamal', 'last_name' => 'Silva', 'phone' => '0771234567', 'terms' => '1',
-    ])->assertRedirect("/r/{$this->qrCode->code}/review");
-    $this->post("/r/{$this->qrCode->code}")->assertRedirect("/r/{$this->qrCode->code}/received");
+    $this->post("/r/{$this->qrCode->code}", ['name' => 'Kamal Silva', 'phone' => '0771234567'])
+        ->assertRedirect("/r/{$this->qrCode->code}/result");
 
     expect(Claim::sole()->name)->toBe('Kamal Silva');
 });

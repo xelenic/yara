@@ -19,6 +19,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
  * afterwards, because they are already printed.
  *
  * @property Gift $gift
+ * @property ?int $house_number The Yara House (numbered drawer) holding this code's gift.
  */
 class QrCode extends Model
 {
@@ -29,6 +30,7 @@ class QrCode extends Model
     {
         return [
             'gift' => Gift::class,
+            'house_number' => 'integer',
             'scan_count' => 'integer',
             'first_scanned_at' => 'datetime',
             'last_scanned_at' => 'datetime',

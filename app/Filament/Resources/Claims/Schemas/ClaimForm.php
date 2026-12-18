@@ -42,6 +42,8 @@ class ClaimForm
                             ->copyable(),
                         TextEntry::make('gift')
                             ->badge(),
+                        TextEntry::make('qrCode.house_number')
+                            ->label('Yara House'),
                         TextEntry::make('qrCode.serial')
                             ->label('QR code'),
                         TextEntry::make('created_at')

@@ -21,6 +21,7 @@ class QrCodeFactory extends Factory
             'serial' => 'YR-'.fake()->unique()->numerify('#####'),
             'code' => Str::upper(Str::random(12)),
             'gift' => fake()->randomElement(Gift::cases()),
+            'house_number' => fake()->unique()->numberBetween(1, 60000),
         ];
     }
 

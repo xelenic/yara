@@ -29,7 +29,10 @@
     --animate-wave: wave 2.4s ease-in-out infinite;
     --animate-glow: glow 2.6s ease-in-out infinite;
     --animate-shake: shake 0.45s ease-in-out both;
-    --animate-swing: swing 4s ease-in-out infinite;
+    --animate-sway: sway 7s ease-in-out infinite;
+    --animate-wiggle: wiggle 3.2s ease-in-out infinite;
+    --animate-nudge: nudge 1.3s ease-in-out infinite;
+    --animate-twinkle: twinkle 2.4s ease-in-out infinite;
 
     @keyframes drop-in {
         from { opacity: 0; transform: translateY(-40%) scale(0.85); }
@@ -52,7 +55,7 @@
         0%, 100% { transform: rotate(-4deg); }
         50% { transform: rotate(5deg); }
     }
-    /* Orange halo on cream; a navy panel sets --lucky-glow to sky, as orange over navy turns muddy. */
+    /* Halo around main buttons: light blue (--lucky-glow, set by the layout); orange by default. */
     @keyframes glow {
         0%, 100% { box-shadow: 0 1cqw 2cqw rgba(0, 0, 0, 0.18), 0 0 0 0 rgb(var(--lucky-glow, 253 131 1) / 0); }
         50% { box-shadow: 0 1cqw 2cqw rgba(0, 0, 0, 0.18), 0 0 0 1.6cqw rgb(var(--lucky-glow, 253 131 1) / 0.3); }
@@ -62,31 +65,72 @@
         20%, 60% { transform: translateX(-1.2cqw); }
         40%, 80% { transform: translateX(1.2cqw); }
     }
-    /* Baubles swinging gently on their strings. */
-    @keyframes swing {
-        0%, 100% { transform: rotate(-3deg); }
-        50% { transform: rotate(3deg); }
+    /* The gift on "Claim your Prize": still, then a quick excited shake. */
+    @keyframes wiggle {
+        0%, 68%, 100% { transform: rotate(0) scale(1); }
+        74% { transform: rotate(-14deg) scale(1.18); }
+        80% { transform: rotate(11deg) scale(1.18); }
+        86% { transform: rotate(-7deg) scale(1.1); }
+        92% { transform: rotate(4deg) scale(1.04); }
+    }
+    /* The arrow on "Claim your Prize", pointing the way. */
+    @keyframes nudge {
+        0%, 100% { transform: translateX(0); }
+        50% { transform: translateX(1.3cqw); }
+    }
+    /* Sparkles round "Claim your Prize" appearing, turning and fading. */
+    @keyframes twinkle {
+        0%, 100% { opacity: 0; transform: scale(0.2) rotate(0deg); }
+        50% { opacity: 1; transform: scale(1) rotate(90deg); }
+    }
+    /* Palm fronds moving gently in the breeze, from their corner. */
+    @keyframes sway {
+        0%, 100% { transform: rotate(-2.5deg); }
+        50% { transform: rotate(2.5deg); }
     }
 }
 
 /* ---- Lucky draw effects ---------------------------------------------------- */
 
-/* Snow drifting down the navy band at the top. Two layers of flakes at
-   different sizes and speeds, so it never looks like a repeating pattern. */
-.lucky-snow {
+/* A glass bubble, as the prizes sit in on Yara's "Good Fortune" poster: clear
+   in the middle, a light blue rim, a bright highlight at the top right and a
+   soft reflection along the bottom. */
+.lucky-bubble {
+    border-radius: 50%;
+    background:
+        radial-gradient(ellipse 15% 9% at 72% 17%, rgba(255, 255, 255, 0.85), transparent 100%),
+        radial-gradient(ellipse 40% 12% at 50% 88%, rgba(255, 255, 255, 0.22), transparent 100%),
+        radial-gradient(circle at 50% 45%, rgba(132, 187, 228, 0.04) 0 52%, rgba(132, 187, 228, 0.22) 68%, rgba(220, 238, 252, 0.7) 100%);
+    box-shadow:
+        inset 0 0 0 0.35cqw rgba(255, 255, 255, 0.35),
+        0 3cqw 6cqw rgba(0, 0, 0, 0.25);
+}
+
+/* "Claim your Prize", the one button on the menu: a ring of light runs round
+   its edge (light blue, white, orange), and ripples spread out behind it. */
+@property --lucky-angle {
+    syntax: '<angle>';
+    initial-value: 0deg;
+    inherits: false;
+}
+.lucky-claim-ring {
+    background: conic-gradient(from var(--lucky-angle), #84bbe4, #ffffff 25%, #fd8301 40%, #ffffff 55%, #84bbe4 75%, #84bbe4);
+    animation: lucky-claim-spin 3s linear infinite;
+}
+@keyframes lucky-claim-spin {
+    to { --lucky-angle: 360deg; }
+}
+.lucky-claim-ripple {
     position: absolute;
     inset: 0;
+    border-radius: 9999px;
+    border: 0.8cqw solid #84bbe4;
     pointer-events: none;
-    background-image:
-        radial-gradient(circle, rgba(255, 255, 255, 0.85) 0 0.45cqw, transparent 0.55cqw),
-        radial-gradient(circle, rgba(255, 255, 255, 0.55) 0 0.3cqw, transparent 0.4cqw);
-    background-size: 17cqw 13cqw, 11cqw 9cqw;
-    background-position: 0 0, 5cqw 4cqw;
-    animation: lucky-snow 14s linear infinite;
+    animation: lucky-claim-ripple 2.6s cubic-bezier(0.2, 0.6, 0.3, 1) infinite;
 }
-@keyframes lucky-snow {
-    from { background-position: 0 0, 5cqw 4cqw; }
-    to { background-position: 6cqw 52cqw, 1cqw 40cqw; }
+@keyframes lucky-claim-ripple {
+    from { opacity: 1; transform: scale(1); }
+    to { opacity: 0; transform: scale(1.16, 1.9); }
 }
 
 /* Light sweeping across a button on hover; main buttons also shine now and then. */

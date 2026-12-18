@@ -1,24 +1,16 @@
+{{--
+    Every lucky draw screen, in the look of Yara's "Good Fortune" poster: navy
+    all over, white palm fronds in the top-left and bottom-right corners, and
+    light blue waves along the bottom.
+--}}
 @props([
     'title' => null,
-    // Gift stacks in the bottom corners (the menu, screen 1).
-    'gifts' => false,
-    // Room kept clear at the bottom for the footer (and the gifts, when shown).
-    'bottom' => null,
     // Centre the content in the space below the logo (screens with a single panel).
     'center' => false,
 ])
 
 @php
     use App\Support\LuckyDrawImage;
-
-    // Baubles hanging from the navy band, either side of the logo:
-    // [image, left edge, width, swing delay], in % of the screen width.
-    $baubles = [
-        ['bauble-sky-long', 2, 10, '-1.4s'],
-        ['bauble-white-small', 13, 9, '0s'],
-        ['bauble-orange', 76, 12, '-0.7s'],
-        ['bauble-cream-small', 89, 9, '-2.1s'],
-    ];
 @endphp
 
 <!DOCTYPE html>
@@ -39,15 +31,23 @@
         @fonts
         @vite(['resources/css/app.css'])
     </head>
-    {{-- Outside the phone-width column (tablets, desktop) the page stays a deep navy. --}}
-    <body class="lucky min-h-svh bg-navy-deep font-sans text-navy antialiased">
-        <div class="@container relative mx-auto flex min-h-svh w-full max-w-[480px] flex-col overflow-hidden bg-cream shadow-2xl shadow-black/40">
-            {{-- Navy band with the white (secondary) logo, as the brand guide pairs them, and snow drifting down. --}}
-            <header class="relative overflow-hidden bg-navy pt-[8cqw] pb-[6cqw] text-center">
-                <div class="lucky-snow" aria-hidden="true"></div>
-                <div class="absolute inset-x-0 bottom-0 h-[0.8cqw] bg-orange" aria-hidden="true"></div>
+    {{-- Outside the phone-width column (tablets, desktop) the page stays a deep navy.
+         Buttons glow light blue: an orange halo turns muddy on navy. --}}
+    <body class="lucky min-h-svh bg-navy-deep font-sans text-white antialiased">
+        <div class="@container relative mx-auto flex min-h-svh w-full max-w-[480px] flex-col overflow-hidden bg-navy shadow-2xl shadow-black/40 [--lucky-glow:132_187_228]">
+            {{-- Behind everything: palm fronds swaying gently in two corners, and the waves. --}}
+            <div class="pointer-events-none absolute inset-0" aria-hidden="true">
+                <img src="{{ LuckyDrawImage::url('palm-frond') }}" alt="" width="330" height="330" class="absolute -top-[4cqw] -left-[6cqw] h-auto w-[31cqw] origin-top-left animate-sway">
+                {{-- The same frond turned around, so it grows from the bottom-right corner. --}}
+                <div class="absolute right-[-4cqw] bottom-[5cqw] w-[33cqw] rotate-180">
+                    <img src="{{ LuckyDrawImage::url('palm-frond') }}" alt="" width="330" height="330" class="h-auto w-full origin-top-left animate-sway [animation-delay:-3.5s]">
+                </div>
+                <img src="{{ LuckyDrawImage::url('wave') }}" alt="" width="400" height="90" class="absolute inset-x-0 bottom-0 h-auto w-full">
+            </div>
 
-                <a href="{{ session('lucky_draw.menu', route('home')) }}" class="relative mx-auto block w-[42cqw] animate-drop-in transition-transform duration-300 hover:scale-[1.03] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-sky">
+            {{-- The white logo with the tagline in an outlined pill, as on the poster. --}}
+            <header class="relative z-10 pt-[9cqw] pb-[2cqw] text-center">
+                <a href="{{ session('lucky_draw.menu', route('home')) }}" class="relative mx-auto block w-[40cqw] animate-drop-in transition-transform duration-300 hover:scale-[1.03] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-sky">
                     <img
                         src="{{ LuckyDrawImage::url('logo-white') }}"
                         alt="{{ config('promo.brand') }}"
@@ -56,37 +56,20 @@
                         class="h-auto w-full"
                     >
                 </a>
-                <p class="relative mt-[2.4cqw] animate-rise-in font-title text-[3.4cqw] leading-none font-semibold tracking-[0.24em] text-sky uppercase [animation-delay:0.3s]">
+                <p class="mt-[3.5cqw] inline-block animate-rise-in rounded-full border-[0.45cqw] border-white/90 px-[6cqw] py-[1.6cqw] text-[3.6cqw] leading-none font-medium tracking-[0.14em] text-white uppercase [animation-delay:0.3s]">
                     {{ config('promo.tagline') }}
                 </p>
             </header>
 
-            {{-- Baubles hang in the band's corners, clear of the logo and tagline, and swing gently. --}}
-            <div class="pointer-events-none absolute inset-x-0 top-0 z-20" aria-hidden="true">
-                @foreach ($baubles as [$image, $left, $width, $delay])
-                    <img
-                        src="{{ LuckyDrawImage::url($image) }}"
-                        alt=""
-                        class="absolute top-0 h-auto origin-top animate-swing drop-shadow-[0_2cqw_2cqw_rgba(0,0,0,0.18)]"
-                        style="left: {{ $left }}%; width: {{ $width }}%; animation-delay: {{ $delay }}"
-                    >
-                @endforeach
-            </div>
-
             <main @class([
-                'relative z-10 flex flex-1 flex-col items-center px-[6cqw] pt-[3cqw]',
+                'relative z-10 flex flex-1 flex-col items-center px-[6cqw] pt-[3cqw] pb-[14cqw]',
                 'justify-center' => $center,
-                $bottom ?? ($gifts ? 'pb-[36cqw]' : 'pb-[14cqw]'),
             ])>
                 {{ $slot }}
             </main>
 
-            @if ($gifts)
-                <img src="{{ LuckyDrawImage::url('gifts-left') }}" alt="" width="640" height="600" class="pointer-events-none absolute bottom-0 left-0 h-auto w-[34cqw] animate-rise-in [animation-delay:0.6s]" aria-hidden="true">
-                <img src="{{ LuckyDrawImage::url('gifts-right') }}" alt="" width="640" height="600" class="pointer-events-none absolute right-0 bottom-0 h-auto w-[34cqw] animate-rise-in [animation-delay:0.7s]" aria-hidden="true">
-            @endif
-
-            <footer class="relative z-10 pb-[5cqw] text-center font-sans text-[2.9cqw] text-navy/80">
+            {{-- On the waves. --}}
+            <footer class="relative z-10 pb-[4cqw] text-center font-sans text-[2.9cqw] font-medium text-navy/80">
                 {{ config('promo.copyright') }}
             </footer>
         </div>

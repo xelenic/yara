@@ -5,7 +5,7 @@ namespace App\Http\Requests;
 use Illuminate\Foundation\Http\FormRequest;
 
 /**
- * Screen 5 of the lucky draw: the winner's contact details.
+ * Screen 1 after scanning a gift card: the winner's name and contact number.
  */
 class ClaimDetailsRequest extends FormRequest
 {
@@ -20,8 +20,7 @@ class ClaimDetailsRequest extends FormRequest
     protected function prepareForValidation(): void
     {
         $this->merge([
-            'first_name' => trim((string) $this->input('first_name')),
-            'last_name' => trim((string) $this->input('last_name')),
+            'name' => preg_replace('/\s+/', ' ', trim((string) $this->input('name'))),
             'phone' => preg_replace('/[\s\-().]/', '', (string) $this->input('phone')),
         ]);
     }
@@ -32,10 +31,8 @@ class ClaimDetailsRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'first_name' => ['required', 'string', 'max:100'],
-            'last_name' => ['required', 'string', 'max:100'],
+            'name' => ['required', 'string', 'max:150'],
             'phone' => ['required', 'string', 'regex:'.self::PHONE_PATTERN],
-            'terms' => ['accepted'],
         ];
     }
 
@@ -45,8 +42,9 @@ class ClaimDetailsRequest extends FormRequest
     public function messages(): array
     {
         return [
+            'name.required' => 'Please enter your name.',
+            'phone.required' => 'Please enter your contact number.',
             'phone.regex' => 'Please enter a valid mobile number, e.g. 077 123 4567.',
-            'terms.accepted' => 'Please agree to the campaign Terms & Conditions.',
         ];
     }
 
@@ -56,33 +54,22 @@ class ClaimDetailsRequest extends FormRequest
     public function attributes(): array
     {
         return [
-            'first_name' => 'first name',
-            'last_name' => 'last name',
-            'phone' => 'mobile number',
+            'phone' => 'contact number',
         ];
     }
 
     /**
      * The validated details, with the mobile number normalised to +947XXXXXXXX.
      *
-     * @return array{first_name: string, last_name: string, phone: string}
+     * @return array{name: string, phone: string}
      */
     public function details(): array
     {
         preg_match(self::PHONE_PATTERN, $this->validated('phone'), $matches);
 
         return [
-            'first_name' => $this->validated('first_name'),
-            'last_name' => $this->validated('last_name'),
+            'name' => $this->validated('name'),
             'phone' => '+94'.$matches[1],
         ];
-    }
-
-    /**
-     * A stored +947XXXXXXXX number as people write it: 077 123 4567.
-     */
-    public static function localPhone(string $phone): string
-    {
-        return preg_replace('/^\+94(\d{2})(\d{3})(\d{4})$/', '0$1 $2 $3', $phone) ?? $phone;
     }
 }

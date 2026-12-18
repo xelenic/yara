@@ -64,7 +64,7 @@
                             The portal shows your result immediately after you enter. If it shows “Thanks for joining in! This entry didn't win a prize.”, no prize was awarded for that entry. The same card cannot be used for another entry.
                         </x-lucky.clause>
                         <x-lucky.clause number="4.2">
-                            If the portal shows a winning result, it will show the prize you won before asking for your first name, last name and mobile number. Submit accurate details to claim your prize. The Organiser may contact you to verify your win and ask you to present the original entry card.
+                            If your card is a winning card, the portal will ask for your name and mobile number, then show the number of the Yara House drawer that holds your prize. Submit accurate details to claim your prize. The Organiser may contact you to verify your win and ask you to present the original entry card.
                         </x-lucky.clause>
                         <x-lucky.clause number="4.3">
                             Prizes will be dispatched to verified winners within seven working days of winner confirmation. Prizes cannot be exchanged for cash or for other items. Product warranties, where offered, are provided by the manufacturer or retailer under their own terms.

@@ -25,6 +25,9 @@ class ClaimsTable
                 TextColumn::make('gift')
                     ->badge()
                     ->sortable(),
+                TextColumn::make('qrCode.house_number')
+                    ->label('Yara House')
+                    ->sortable(),
                 TextColumn::make('name')
                     ->searchable()
                     ->sortable(),

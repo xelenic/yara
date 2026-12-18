@@ -36,12 +36,13 @@ class PromoExportController extends Controller
         return response()->streamDownload(function (): void {
             $out = fopen('php://output', 'w');
 
-            fputcsv($out, ['reference', 'gift', 'status', 'contacted', 'contacted_at', 'name', 'phone', 'email', 'nic', 'address', 'qr_serial', 'claimed_at', 'notes'], escape: '');
+            fputcsv($out, ['reference', 'gift', 'yara_house', 'status', 'contacted', 'contacted_at', 'name', 'phone', 'email', 'nic', 'address', 'qr_serial', 'claimed_at', 'notes'], escape: '');
 
             Claim::query()->with('qrCode')->lazyById(500)->each(function (Claim $claim) use ($out): void {
                 fputcsv($out, [
                     $claim->reference,
                     $claim->gift->getLabel(),
+                    $claim->qrCode->house_number,
                     $claim->status->getLabel(),
                     $claim->is_contacted ? 'Yes' : 'No',
                     $claim->contacted_at?->toDateTimeString(),

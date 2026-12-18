@@ -77,26 +77,26 @@ return [
     | Gift QR codes
     |--------------------------------------------------------------------------
     |
-    | Default number of unique QR codes to generate per gift, keyed by the
-    | App\Enums\Gift value. Only gift packages get a unique code; all other
-    | packages share one "try again" QR code.
-    |
-    | Quantities from Yara's gift list: 25 gifts in all.
+    | Each gift's numbered houses (drawers) at Yara House, keyed by the
+    | App\Enums\Gift value, from Yara's "Gift Numbering" list: 25 gifts in
+    | all. One unique QR code is generated per house, and a winner is told
+    | their house number on screen. Only gift packages get a unique code; all
+    | other packages share one "try again" QR code.
     |
     */
 
     'gifts' => [
-        'smart_tv' => 1,
-        'galaxy_tab' => 2,
-        'smart_band' => 3,
-        'air_fryer' => 2,
-        'wave_beam_earbuds' => 5,
-        'power_bank' => 3,
-        'apple_watch' => 1,
-        'jbl_grip' => 1,
-        'partybox' => 1,
-        'jbl_go' => 2, // listed as both "JBL Go 4" and "JBL Go 4 Bluetooth Speaker"
-        'sony_headphones' => 4,
+        'smart_tv' => [17],
+        'galaxy_tab' => [4, 23],
+        'smart_band' => [1, 9, 14],
+        'air_fryer' => [6, 21],
+        'wave_beam_earbuds' => [3, 8, 12, 19, 25],
+        'power_bank' => [2, 16, 24],
+        'apple_watch' => [11],
+        'jbl_grip' => [5],
+        'partybox' => [20],
+        'jbl_go' => [7, 13], // listed as both "JBL Go 4" and "JBL Go 4 Bluetooth Speaker"
+        'sony_headphones' => [10, 15, 18, 22],
     ],
 
     /*

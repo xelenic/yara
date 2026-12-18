@@ -16,64 +16,74 @@ beforeEach(function () {
 function details(array $overrides = []): array
 {
     return array_merge([
-        'first_name' => 'Nimal',
-        'last_name' => 'Perera',
+        'name' => 'Nimal Perera',
         'phone' => '077 123 4567',
-        'terms' => '1',
     ], $overrides);
 }
 
-/** Screens 5 → 6 → submit, as a winner would go through them. */
+/** Screen 1 → Continue, as a winner would. */
 function claimViaScreens($test, QrCode $qrCode, array $overrides = []): void
 {
-    $test->post("/r/{$qrCode->code}/details", details($overrides))->assertRedirect("/r/{$qrCode->code}/review");
-    $test->post("/r/{$qrCode->code}")->assertRedirect("/r/{$qrCode->code}/received");
+    $test->post("/r/{$qrCode->code}", details($overrides))->assertRedirect("/r/{$qrCode->code}/result");
 }
 
-describe('gift card flow (screens 1 → 2 → 3/4 → 5 → 6 → 8)', function () {
-    it('opens the menu with Claim Your Prize leading to the lucky draw', function () {
+describe('gift card flow (name and contact number → Yara House → Merry Christmas)', function () {
+    it('asks for the winner\'s name and contact number as soon as the card is scanned', function () {
         $qrCode = QrCode::factory()->create();
 
         $this->get("/r/{$qrCode->code}")
             ->assertOk()
-            ->assertSee('Claim your Prize')
-            ->assertSee('href="'.route('lucky.draw', $qrCode->code).'"', false)
-            ->assertSee('Campaign Details')
-            ->assertSee('How to Join') // the pop-up "Campaign Details" opens
-            ->assertSee('Terms &amp; Conditions', false)
-            ->assertSee('Winners Gallery');
+            ->assertSeeInOrder(['Name', 'Contact Number', 'Continue'])
+            ->assertSee('name="name"', false)
+            ->assertSee('name="phone"', false)
+            ->assertSee('action="'.route('redeem.store', $qrCode->code).'"', false)
+            ->assertSee('href="'.route('lucky.terms').'"', false)
+            ->assertDontSee('Congratulations!');
+
+        expect(Claim::count())->toBe(0);
     });
 
-    it('shows Enter Lucky Draw, leading to the result', function () {
-        $qrCode = QrCode::factory()->create();
+    it('claims the gift, then tells the winner which Yara House holds it, keeping the prize a surprise', function () {
+        $qrCode = QrCode::factory()->forGift(Gift::AppleWatch)->create(['house_number' => 11]);
 
-        $this->get("/r/{$qrCode->code}/draw")
-            ->assertOk()
-            ->assertSee('Enter for a chance to win a prize.')
-            ->assertSee('One entry per card.')
-            ->assertSee('href="'.route('lucky.result', $qrCode->code).'"', false);
-    });
+        claimViaScreens($this, $qrCode, ['name' => '  Nimal   Perera ']);
 
-    it('reveals the right prize', function (Gift $gift, string $image, string $name) {
-        $qrCode = QrCode::factory()->forGift($gift)->create();
+        expect(Claim::sole())
+            ->qr_code_id->toBe($qrCode->id)
+            ->gift->toBe(Gift::AppleWatch)
+            ->status->toBe(ClaimStatus::Pending)
+            ->name->toBe('Nimal Perera')
+            ->phone->toBe('+94771234567')
+            ->email->toBeNull()
+            ->nic->toBeNull()
+            ->reference->toMatch('/^XMAS-[A-Z0-9]{8}$/');
 
         $this->get("/r/{$qrCode->code}/result")
             ->assertOk()
-            ->assertSee("images/lucky-draw/{$image}.svg")
-            ->assertSeeTextInOrder(['Congrats!', 'You won', $name])
-            ->assertDontSee('Rs.')
-            ->assertSee('href="'.route('lucky.details', $qrCode->code).'"', false);
-    })->with([
-        [Gift::SmartTv, 'prize-smart-tv', '43-inch Smart TV'],
-        [Gift::AppleWatch, 'prize-apple-watch', 'Apple Watch SE 3'],
-        [Gift::SonyHeadphones, 'prize-sony-headphones', 'Sony WH-CH520 Wireless Headphones'],
-    ]);
+            ->assertSeeTextInOrder(['Congratulations!', 'Your gift awaits in', 'Yara House', '11', 'This is your chance to open your winning drawer!', 'Continue'])
+            ->assertDontSee('Apple Watch')
+            ->assertSee('href="'.route('lucky.merry-christmas', $qrCode->code).'"', false);
+    });
+
+    it('ends with a Merry Christmas message and Close', function () {
+        $qrCode = QrCode::factory()->create();
+        claimViaScreens($this, $qrCode);
+
+        $this->get("/r/{$qrCode->code}/merry-christmas")
+            ->assertOk()
+            ->assertSeeText('Merry')
+            ->assertSeeText('Christmas!')
+            ->assertSeeText('From all of us at Yara')
+            ->assertSee('data-close', false)
+            ->assertSee('window.close()', false)
+            ->assertSee('href="'.route('home').'"', false);
+    });
 
     it('has a prize image for every gift', function (Gift $gift) {
         expect(LuckyDrawImage::url($gift->prizeImage()))->toContain('?v=');
     })->with(Gift::cases());
 
-    it('records a scan when the card is opened', function () {
+    it('records a scan each time the card is scanned', function () {
         $qrCode = QrCode::factory()->create();
 
         $this->get("/r/{$qrCode->code}");
@@ -84,64 +94,34 @@ describe('gift card flow (screens 1 → 2 → 3/4 → 5 → 6 → 8)', function 
             ->first_scanned_at->not->toBeNull();
     });
 
+    it('does not count coming back to the form from the site as a scan', function () {
+        $qrCode = QrCode::factory()->create();
+
+        $form = route('redeem.show', $qrCode->code);
+
+        $this->get("/r/{$qrCode->code}");
+        $this->from(route('lucky.terms'))->get("/r/{$qrCode->code}");
+        $this->from($form)->post("/r/{$qrCode->code}", details(['phone' => '']))->assertRedirect($form);
+        $this->from($form)->get("/r/{$qrCode->code}")->assertOk();
+
+        expect($qrCode->fresh()->scan_count)->toBe(1);
+    });
+
     it('accepts the code in lower case', function () {
         $qrCode = QrCode::factory()->create();
 
-        $this->get('/r/'.strtolower($qrCode->code).'/result')->assertOk()->assertSee('Congrats!');
+        $this->get('/r/'.strtolower($qrCode->code))->assertOk()->assertSee('Contact Number');
+        $this->post('/r/'.strtolower($qrCode->code), details())->assertRedirect("/r/{$qrCode->code}/result");
+
+        expect(Claim::sole()->qr_code_id)->toBe($qrCode->id);
     });
 
-    it('lets a winner review their details, go back to change them, and submit', function () {
-        $qrCode = QrCode::factory()->forGift(Gift::PowerBank)->create();
-
-        $this->get("/r/{$qrCode->code}/details")
-            ->assertOk()
-            ->assertSee('Personal Details')
-            ->assertSee('First Name')
-            ->assertSee('Mobile Number')
-            ->assertSee('I agree to the campaign');
-
-        // Screen 5 → 6: nothing is saved yet.
-        $this->post("/r/{$qrCode->code}/details", details())->assertRedirect("/r/{$qrCode->code}/review");
-        expect(Claim::count())->toBe(0);
-
-        $this->get("/r/{$qrCode->code}/review")
-            ->assertOk()
-            ->assertSee('Nimal')
-            ->assertSee('Perera')
-            ->assertSee('077 123 4567')
-            ->assertSee('Almost there!')
-            ->assertSee('Verify');
-
-        // "Back" keeps what they typed.
-        $this->get("/r/{$qrCode->code}/details")->assertSee('value="Nimal"', false);
-        $this->post("/r/{$qrCode->code}/details", details(['first_name' => 'Kamal']));
-
-        // Verify → screen 8.
-        $this->post("/r/{$qrCode->code}")->assertRedirect("/r/{$qrCode->code}/received");
-
-        $this->get("/r/{$qrCode->code}/received")
-            ->assertOk()
-            ->assertSee('Details')
-            ->assertSee('Received!')
-            ->assertSee('Our team will contact you to verify your win');
-
-        expect(Claim::sole())
-            ->qr_code_id->toBe($qrCode->id)
-            ->gift->toBe(Gift::PowerBank)
-            ->status->toBe(ClaimStatus::Pending)
-            ->name->toBe('Kamal Perera')
-            ->phone->toBe('+94771234567')
-            ->email->toBeNull()
-            ->nic->toBeNull()
-            ->reference->toMatch('/^XMAS-[A-Z0-9]{8}$/');
-    });
-
-    it('keeps showing "Details Received" to the winner afterwards, without counting more scans', function () {
-        $qrCode = QrCode::factory()->create();
+    it('takes the winner straight back to their Yara House when they scan the card again, without counting a scan', function () {
+        $qrCode = QrCode::factory()->create(['house_number' => 20]);
         claimViaScreens($this, $qrCode);
 
-        $this->get("/r/{$qrCode->code}/result")->assertRedirect("/r/{$qrCode->code}/received");
-        $this->get("/r/{$qrCode->code}");
+        $this->get("/r/{$qrCode->code}")->assertRedirect("/r/{$qrCode->code}/result");
+        $this->get("/r/{$qrCode->code}/result")->assertOk()->assertSeeText('20');
 
         expect($qrCode->fresh()->scan_count)->toBe(0);
     });
@@ -149,9 +129,8 @@ describe('gift card flow (screens 1 → 2 → 3/4 → 5 → 6 → 8)', function 
     it('sends people back to the form if they skip it', function () {
         $qrCode = QrCode::factory()->create();
 
-        $this->get("/r/{$qrCode->code}/review")->assertRedirect("/r/{$qrCode->code}/details");
-        $this->post("/r/{$qrCode->code}")->assertRedirect("/r/{$qrCode->code}/details");
-        $this->get("/r/{$qrCode->code}/received")->assertRedirect("/r/{$qrCode->code}/result");
+        $this->get("/r/{$qrCode->code}/result")->assertRedirect("/r/{$qrCode->code}");
+        $this->get("/r/{$qrCode->code}/merry-christmas")->assertRedirect("/r/{$qrCode->code}");
 
         expect(Claim::count())->toBe(0);
     });
@@ -166,22 +145,35 @@ describe('the contact form', function () {
         expect(Claim::sole()->phone)->toBe('+94771234567');
     })->with(['0771234567', '+94 77 123 4567', '94771234567', '077-123-4567', '771234567']);
 
-    it('validates every field', function (array $input, string $field) {
+    it('validates every field', function (array $input, string $field, string $message) {
         $qrCode = QrCode::factory()->create();
 
-        $this->from("/r/{$qrCode->code}/details")
-            ->post("/r/{$qrCode->code}/details", details($input))
-            ->assertRedirect("/r/{$qrCode->code}/details")
-            ->assertSessionHasErrors($field);
+        $this->from(route('redeem.show', $qrCode->code))
+            ->post("/r/{$qrCode->code}", details($input))
+            ->assertRedirect(route('redeem.show', $qrCode->code))
+            ->assertSessionHasErrors([$field => $message]);
 
-        $this->get("/r/{$qrCode->code}/review")->assertRedirect("/r/{$qrCode->code}/details");
+        $this->get("/r/{$qrCode->code}/result")->assertRedirect("/r/{$qrCode->code}");
+        expect(Claim::count())->toBe(0);
     })->with([
-        'missing first name' => [['first_name' => ''], 'first_name'],
-        'missing last name' => [['last_name' => ' '], 'last_name'],
-        'landline' => [['phone' => '0112345678'], 'phone'],
-        'too short' => [['phone' => '07712345'], 'phone'],
-        'terms not agreed' => [['terms' => null], 'terms'],
+        'missing name' => [['name' => ' '], 'name', 'Please enter your name.'],
+        'missing number' => [['phone' => ''], 'phone', 'Please enter your contact number.'],
+        'landline' => [['phone' => '0112345678'], 'phone', 'Please enter a valid mobile number, e.g. 077 123 4567.'],
+        'too short' => [['phone' => '07712345'], 'phone', 'Please enter a valid mobile number, e.g. 077 123 4567.'],
     ]);
+
+    it('shows the mistake on the form, keeping what was typed', function () {
+        $qrCode = QrCode::factory()->create();
+
+        $this->followingRedirects()
+            ->from(route('redeem.show', $qrCode->code))
+            ->post("/r/{$qrCode->code}", details(['phone' => '011 234 5678']))
+            ->assertOk()
+            ->assertSee('Please enter a valid mobile number, e.g. 077 123 4567.')
+            ->assertSee('aria-invalid="true" aria-errormessage="phone-error"', false)
+            ->assertSee('value="Nimal Perera"', false)
+            ->assertSee('value="011 234 5678"', false);
+    });
 
     it('does not let the form set the status or gift', function () {
         $qrCode = QrCode::factory()->forGift(Gift::SmartTv)->create();
@@ -201,16 +193,16 @@ describe('claiming only once', function () {
 
         // Someone else with the same card (e.g. a photo of the QR code).
         $this->flushSession();
-        $this->post("/r/{$qrCode->code}/details", details(['first_name' => 'Someone']))->assertRedirect("/r/{$qrCode->code}/result");
-        $this->post("/r/{$qrCode->code}")->assertRedirect("/r/{$qrCode->code}/details");
-        $this->get("/r/{$qrCode->code}/details")->assertRedirect("/r/{$qrCode->code}/result");
+        $this->get("/r/{$qrCode->code}")->assertOk()->assertSee('Already Claimed')->assertDontSee('Contact Number');
+        $this->post("/r/{$qrCode->code}", details(['name' => 'Someone Else']))->assertRedirect("/r/{$qrCode->code}/result");
+        $this->get("/r/{$qrCode->code}/merry-christmas")->assertRedirect("/r/{$qrCode->code}");
 
         expect(Claim::count())->toBe(1)
             ->and(Claim::sole()->name)->toBe('Nimal Perera');
     });
 
-    it('never shows the winner\'s details to someone else', function () {
-        $qrCode = QrCode::factory()->create();
+    it('never shows the winner\'s details or Yara House to someone else', function () {
+        $qrCode = QrCode::factory()->create(['house_number' => 17]);
         claimViaScreens($this, $qrCode);
 
         $this->flushSession();
@@ -218,6 +210,8 @@ describe('claiming only once', function () {
         $this->get("/r/{$qrCode->code}/result")
             ->assertOk()
             ->assertSee('Already Claimed')
+            ->assertSee('href="'.route('home').'"', false)
+            ->assertDontSee('Yara House')
             ->assertDontSee('Nimal')
             ->assertDontSee('4567')
             ->assertDontSee(Claim::sole()->reference);
@@ -225,12 +219,12 @@ describe('claiming only once', function () {
 
     it('handles two people submitting at the same moment', function () {
         $qrCode = QrCode::factory()->create();
-        $this->post("/r/{$qrCode->code}/details", details());
+        $this->get("/r/{$qrCode->code}")->assertOk();
 
-        // Someone else claims between this person's review and submit.
+        // Someone else claims while this person is typing.
         Claim::factory()->create(['qr_code_id' => $qrCode->id]);
 
-        $this->post("/r/{$qrCode->code}")->assertRedirect("/r/{$qrCode->code}/result");
+        $this->post("/r/{$qrCode->code}", details())->assertRedirect("/r/{$qrCode->code}/result");
         $this->get("/r/{$qrCode->code}/result")->assertSee('Already Claimed');
 
         expect(Claim::count())->toBe(1);
@@ -254,6 +248,16 @@ describe('claiming only once', function () {
 });
 
 describe('try-again card flow (screens 1 → 2 → 7)', function () {
+    it('has only the Claim Your Prize button on the menu', function () {
+        $this->get('/try-again')
+            ->assertOk()
+            ->assertSee('Claim your Prize')
+            ->assertDontSee('Campaign Details')
+            ->assertDontSee('Winners Gallery')
+            ->assertDontSee('href="'.route('lucky.terms').'"', false)
+            ->assertDontSee('href="'.route('lucky.winners').'"', false);
+    });
+
     it('goes from the menu through Enter Lucky Draw to "Thanks for joining in"', function () {
         $this->get('/try-again')
             ->assertOk()
@@ -291,6 +295,7 @@ describe('typing the code (home page, no card scanned)', function () {
     it('shows the menu, with Claim Your Prize leading to the code box', function () {
         $this->get('/')
             ->assertOk()
+            ->assertSee('Claim your Prize')
             ->assertSee('href="'.route('lucky.enter-code').'"', false);
 
         $this->get('/draw')
@@ -299,8 +304,8 @@ describe('typing the code (home page, no card scanned)', function () {
             ->assertSee('action="'.route('redeem.search').'"', false);
     });
 
-    it('opens the prize, however the code is typed', function (string $typed) {
-        $this->post('/draw', ['code' => $typed])->assertRedirect('/r/QNTU8RJF7YCH/result');
+    it('opens the gift card, however the code is typed', function (string $typed) {
+        $this->post('/draw', ['code' => $typed])->assertRedirect('/r/QNTU8RJF7YCH');
 
         expect($this->qrCode->fresh()->scan_count)->toBe(1);
     })->with([
@@ -314,7 +319,7 @@ describe('typing the code (home page, no card scanned)', function () {
     it('finds a code that itself starts with YR', function () {
         QrCode::factory()->create(['code' => 'YRAB23CD45EF']);
 
-        $this->post('/draw', ['code' => 'YR-YRAB23CD45EF'])->assertRedirect('/r/YRAB23CD45EF/result');
+        $this->post('/draw', ['code' => 'YR-YRAB23CD45EF'])->assertRedirect('/r/YRAB23CD45EF');
     });
 
     it('opens "Thanks for joining in" for the code on the try-again card', function (string $typed) {
@@ -358,31 +363,36 @@ describe('other screens', function () {
     });
 
     it('opens "How to Join" for Campaign Details, on the menu the person came from, without counting a scan', function () {
-        $qrCode = QrCode::factory()->create();
-        $this->get("/r/{$qrCode->code}");
+        $this->get('/try-again');
 
-        $this->get('/campaign')->assertRedirect(route('redeem.show', $qrCode->code).'?how-to-join=1');
+        $this->get('/campaign')->assertRedirect(route('redeem.try-again').'?how-to-join=1');
 
-        $this->get(route('redeem.show', $qrCode->code).'?how-to-join=1')
+        $this->get(route('redeem.try-again').'?how-to-join=1')
             ->assertOk()
             ->assertSeeInOrder(['How to Join', 'Step 1', 'purchase a Yara Christmas Gift Pack', 'Step 2', 'redeem your prize instantly'])
             ->assertSee('dialog.showModal();', false); // opens straight away
 
-        expect($qrCode->fresh()->scan_count)->toBe(1);
+        expect(TryAgainScan::count())->toBe(1);
     });
 
     it('shows the menu information pages, returning to the menu the person came from', function (string $url, string $title) {
-        $qrCode = QrCode::factory()->create();
-        $this->get("/r/{$qrCode->code}");
+        $this->get('/try-again');
 
         $this->get($url)
             ->assertOk()
             ->assertSee($title, false)
-            ->assertSee('href="'.route('redeem.show', $qrCode->code).'"', false);
+            ->assertSee('href="'.route('redeem.try-again').'"', false);
     })->with([
         ['/terms', 'Terms &amp; Conditions'],
         ['/winners', 'Winners Gallery'],
     ]);
+
+    it('returns from the Terms & Conditions to the gift card form', function () {
+        $qrCode = QrCode::factory()->create();
+        $this->get("/r/{$qrCode->code}");
+
+        $this->get('/terms')->assertSee('href="'.route('redeem.show', $qrCode->code).'"', false);
+    });
 
     it('shows the full Terms & Conditions, with a tappable privacy link and enquiry number', function () {
         config([
@@ -452,20 +462,22 @@ describe('other screens', function () {
         }
     });
 
-    it('shows the footer and the logo on every screen', function () {
+    it('shows the logo, the poster background and the footer on every screen', function () {
         $this->get('/')
             ->assertSee('© 2026 Yara')
-            ->assertSee('images/lucky-draw/logo-white.webp');
+            ->assertSee('images/lucky-draw/logo-white.webp')
+            ->assertSee('images/lucky-draw/palm-frond.svg')
+            ->assertSee('images/lucky-draw/wave.svg');
     });
 
     it('rate limits contact form submissions', function () {
         $qrCode = QrCode::factory()->create();
 
         foreach (range(1, 10) as $attempt) {
-            $this->post("/r/{$qrCode->code}/details", details(['phone' => 'bad']));
+            $this->post("/r/{$qrCode->code}", details(['phone' => 'bad']));
         }
 
-        $this->post("/r/{$qrCode->code}/details", details(['phone' => 'bad']))->assertTooManyRequests();
+        $this->post("/r/{$qrCode->code}", details(['phone' => 'bad']))->assertTooManyRequests();
     });
 });
 

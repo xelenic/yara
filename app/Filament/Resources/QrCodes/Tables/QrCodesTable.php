@@ -36,6 +36,10 @@ class QrCodesTable
                 TextColumn::make('gift')
                     ->badge()
                     ->sortable(),
+                TextColumn::make('house_number')
+                    ->label('Yara House')
+                    ->searchable()
+                    ->sortable(),
                 TextColumn::make('status')
                     ->state(fn (QrCode $record): string => match (true) {
                         $record->claim !== null => 'Claimed',

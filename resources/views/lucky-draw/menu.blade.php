@@ -1,29 +1,18 @@
-{{-- Screen 1: the menu people land on after scanning their card. --}}
-<x-layouts.lucky-draw gifts>
-    <div class="mt-[6cqw] animate-rise-in [animation-delay:0.25s]">
-        <img
-            src="{{ \App\Support\LuckyDrawImage::url('hero') }}"
-            alt=""
-            width="1000"
-            height="260"
-            class="h-auto w-[84cqw] max-w-none animate-float [animation-delay:1s]"
-        >
+{{--
+    The menu: where the try-again card points, and the home page. Only one
+    button, "Claim your Prize", under a glass bubble with a gift inside.
+--}}
+<x-layouts.lucky-draw center>
+    <div class="animate-pop-in [animation-delay:0.25s]">
+        <x-lucky.bubble class="w-[58cqw] animate-float [animation-delay:1s]">
+            <img src="{{ \App\Support\LuckyDrawImage::url('gift-box') }}" alt="" width="300" height="300" class="h-auto w-[54%] drop-shadow-[0_2cqw_2cqw_rgba(0,0,0,0.3)]">
+        </x-lucky.bubble>
     </div>
 
-    <nav class="mt-[7cqw] flex w-full flex-col items-center gap-[4.4cqw]" aria-label="Lucky draw menu">
-        <x-lucky.button :href="$claimUrl" variant="navy" size="lg" primary class="mb-[4cqw] w-[82cqw] animate-rise-in [animation-delay:0.45s]">
-            Claim your Prize
-        </x-lucky.button>
-        <x-lucky.button :href="route('lucky.campaign')" data-how-to-join class="w-[67cqw] animate-rise-in [animation-delay:0.55s]">
-            Campaign Details
-        </x-lucky.button>
-        <x-lucky.button :href="route('lucky.terms')" class="w-[67cqw] animate-rise-in [animation-delay:0.65s]">
-            Terms &amp; Conditions
-        </x-lucky.button>
-        <x-lucky.button :href="route('lucky.winners')" class="w-[67cqw] animate-rise-in [animation-delay:0.75s]">
-            Winners Gallery
-        </x-lucky.button>
-    </nav>
+    <x-lucky.claim-button :href="$claimUrl" class="mt-[12cqw] animate-pop-in [animation-delay:0.55s]">
+        Claim your Prize
+    </x-lucky.claim-button>
 
+    {{-- Only opened by the /campaign address now; the menu has no button for it. --}}
     <x-lucky.how-to-join :open="request()->boolean('how-to-join')" />
 </x-layouts.lucky-draw>

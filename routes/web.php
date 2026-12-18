@@ -28,15 +28,11 @@ Route::middleware('throttle:redeem')
         Route::get('/try-again/draw', 'tryAgainDraw')->name('lucky.try-again.draw');
         Route::get('/try-again/result', 'tryAgainResult')->name('lucky.try-again.result');
 
-        // Gift cards.
-        Route::get('/r/{code}', 'giftMenu')->name('redeem.show');
-        Route::get('/r/{code}/draw', 'giftDraw')->name('lucky.draw');
-        Route::get('/r/{code}/result', 'giftResult')->name('lucky.result');
-        Route::get('/r/{code}/details', 'details')->name('lucky.details');
-        Route::post('/r/{code}/details', 'saveDetails')->middleware('throttle:redeem-submit')->name('lucky.details.save');
-        Route::get('/r/{code}/review', 'review')->name('lucky.review');
+        // Gift cards: name and contact number → Yara House number → Merry Christmas.
+        Route::get('/r/{code}', 'giftCard')->name('redeem.show');
         Route::post('/r/{code}', 'store')->middleware('throttle:redeem-submit')->name('redeem.store');
-        Route::get('/r/{code}/received', 'received')->name('lucky.received');
+        Route::get('/r/{code}/result', 'giftResult')->name('lucky.result');
+        Route::get('/r/{code}/merry-christmas', 'merryChristmas')->name('lucky.merry-christmas');
     });
 
 // Downloads started from the admin panel (signed, short-lived links; admins only).

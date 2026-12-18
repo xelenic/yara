@@ -43,24 +43,36 @@ it('rejects unsigned download links', function () {
     $this->get('/admin/exports/claims')->assertForbidden();
 });
 
-it('generates QR codes from the admin panel, starting from Yara\'s gift quantities', function () {
+it('generates QR codes from the admin panel, starting from Yara\'s houses', function () {
     Livewire::test(ListQrCodes::class)
         ->assertActionVisible('generate')
         ->assertActionHidden('export')
         ->callAction('generate', data: [
-            Gift::PowerBank->value => 6,
+            Gift::PowerBank->value => '2, 16, 24, 26,27 ,28',
         ])
         ->assertNotified('28 gift QR codes generated'); // Yara's 25 gifts, with 3 more power banks
 
     expect(QrCode::count())->toBe(28)
-        ->and(QrCode::where('gift', Gift::PowerBank)->count())->toBe(6)
-        ->and(QrCode::where('gift', Gift::SmartTv)->count())->toBe(1)
+        ->and(QrCode::where('gift', Gift::PowerBank)->orderBy('house_number')->pluck('house_number')->all())->toBe([2, 16, 24, 26, 27, 28])
+        ->and(QrCode::where('gift', Gift::SmartTv)->pluck('house_number')->all())->toBe([17])
         ->and(QrCode::where('gift', Gift::GalaxyTab)->count())->toBe(2);
 
     // Once generated, the button disappears so codes can't be regenerated.
     Livewire::test(ListQrCodes::class)
         ->assertActionHidden('generate')
         ->assertActionVisible('export');
+});
+
+it('refuses house numbers it can\'t read, or one house for two gifts', function () {
+    Livewire::test(ListQrCodes::class)
+        ->callAction('generate', data: [Gift::SmartTv->value => 'the big one'])
+        ->assertHasActionErrors([Gift::SmartTv->value => 'regex']);
+
+    Livewire::test(ListQrCodes::class)
+        ->callAction('generate', data: [Gift::SmartTv->value => '11']) // house 11 holds the Apple Watch
+        ->assertNotified('QR codes were not generated');
+
+    expect(QrCode::count())->toBe(0);
 });
 
 it('downloads the print ZIP', function () {
@@ -201,7 +213,8 @@ it('includes the address and contacted mark in the CSV, even without an email', 
         ->contacted->toBe('Yes')
         ->contacted_at->toBe(now()->toDateTimeString())
         ->address->toBe('12 Galle Road, Colombo 03')
-        ->email->toBe('');
+        ->email->toBe('')
+        ->yara_house->toBe((string) $claim->qrCode->house_number);
 });
 
 it('shows promo stats on the dashboard', function () {

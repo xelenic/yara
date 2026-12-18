@@ -1,4 +1,4 @@
-{{-- A rounded card: white (screens 3, 4, 7, 8) or navy (the contact form, screens 5 and 6). --}}
+{{-- A rounded card: white (most screens) or navy. --}}
 @props(['variant' => 'white'])
 
 <div {{ $attributes->class([

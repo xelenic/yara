@@ -2,7 +2,8 @@
     // A link when set; otherwise a button (submit by default).
     'href' => null,
     'type' => 'submit',
-    // navy: main action · sky: other actions · white: on a navy panel · outline: small "Back" link.
+    // On the navy page: white (main action), sky (other actions), outline (small "Back" link).
+    // Inside a white panel: navy.
     'variant' => 'sky',
     // Size: lg (menu's main button), md (most buttons), sm (small buttons inside panels), xs ("Back").
     'size' => 'md',
@@ -15,7 +16,7 @@
         'navy' => 'bg-navy text-white shadow-[0_1cqw_2cqw_rgba(0,0,0,0.18)] hover:bg-navy-light',
         'sky' => 'bg-sky text-navy shadow-[0_1cqw_2cqw_rgba(0,0,0,0.12)] hover:bg-[#97c7ea]',
         'white' => 'bg-white text-navy shadow-[0_1cqw_2cqw_rgba(0,0,0,0.15)] hover:bg-cream',
-        'outline' => 'border-[0.4cqw] border-navy/70 bg-transparent text-navy hover:bg-white/60',
+        'outline' => 'border-[0.4cqw] border-white/80 bg-transparent text-white hover:bg-white/10',
     ][$variant];
 
     $sizes = [

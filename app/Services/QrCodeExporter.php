@@ -2,7 +2,6 @@
 
 namespace App\Services;
 
-use App\Enums\Gift;
 use App\Models\QrCode;
 use App\Services\Print\HexColor;
 use App\Services\Print\QrCardRenderer;
@@ -20,30 +19,25 @@ use ZipArchive;
 
 /**
  * Builds the file sent to the printer: a ZIP containing
- * - cards/<gift>-cards.pdf    print-ready cards on the designer's artwork, one PDF per gift
- *                             (e.g. cards/43-inch-smart-tv-cards.pdf), one card per package,
+ * - cards/gift-cards.pdf     every gift card, print-ready on the designer's artwork, one card
+ *                             per page in serial order (one card per gift package),
  * - cards/try-again-card.pdf  the single card for every package without a gift,
  * - svg/YR-0001.svg …         the bare QR images, for printers who build cards themselves,
  * - codes.csv                 the gift codes as a table,
  * - try-again.svg             the bare shared "try again" QR image,
  * - README.txt                printing instructions.
  *
- * Only the card PDFs (split by gift, as the client asked) show which gift
- * a code wins; codes.csv and the SVG images say nothing about gifts.
+ * Nothing in the ZIP says which gift a code wins: gifts wait in their
+ * numbered house at Yara House, and winners find out on screen. All gift
+ * cards are in one file, so none is missed and none is printed twice.
  */
 class QrCodeExporter
 {
     public const TRY_AGAIN_FILE = 'try-again.svg';
 
-    public const TRY_AGAIN_CARD_FILE = 'cards/try-again-card.pdf';
+    public const GIFT_CARDS_FILE = 'cards/gift-cards.pdf';
 
-    /**
-     * Name in the ZIP of one gift's card PDF, e.g. "cards/43-inch-smart-tv-cards.pdf".
-     */
-    public static function giftCardsFile(Gift $gift): string
-    {
-        return 'cards/'.Str::slug($gift->getLabel()).'-cards.pdf';
-    }
+    public const TRY_AGAIN_CARD_FILE = 'cards/try-again-card.pdf';
 
     public function __construct(private readonly QrCardRenderer $cards) {}
 
@@ -120,17 +114,15 @@ class QrCodeExporter
         $files = [];
 
         try {
-            foreach ($this->giftCounts() as $value => $count) {
-                $gift = Gift::from($value);
-
-                $cards = (function () use ($gift) {
+            if (QrCode::query()->exists()) {
+                $cards = (function () {
                     // In serial order, like codes.csv.
-                    foreach (QrCode::query()->where('gift', $gift)->lazyById(500) as $qrCode) {
+                    foreach (QrCode::query()->lazyById(500) as $qrCode) {
                         yield ['url' => $qrCode->url(), 'text' => $qrCode->cardText()];
                     }
                 })();
 
-                $files[self::giftCardsFile($gift)] = $this->cards->render($cards, $gift->getLabel().' cards');
+                $files[self::GIFT_CARDS_FILE] = $this->cards->render($cards, 'Gift cards');
             }
 
             $files[self::TRY_AGAIN_CARD_FILE] = $this->cards->render(
@@ -144,21 +136,6 @@ class QrCodeExporter
         }
 
         return $files;
-    }
-
-    /**
-     * Number of codes per gift, for gifts that have any, in the order of the Gift enum.
-     *
-     * @return array<string, int> Gift value => count.
-     */
-    private function giftCounts(): array
-    {
-        $counts = QrCode::query()->toBase()->selectRaw('gift, count(*) as aggregate')->groupBy('gift')->pluck('aggregate', 'gift');
-
-        return collect(Gift::cases())
-            ->mapWithKeys(fn (Gift $gift): array => [$gift->value => (int) ($counts[$gift->value] ?? 0)])
-            ->filter()
-            ->all();
     }
 
     /**
@@ -192,21 +169,18 @@ class QrCodeExporter
             ? ''
             : "\n     It shows the code ".QrCode::tryAgainCardText().' at the bottom right (the same on every copy).';
 
-        $giftFiles = '';
-
-        foreach ($this->giftCounts() as $value => $giftCount) {
-            $gift = Gift::from($value);
-            $giftFiles .= '  '.self::giftCardsFile($gift)."\n"
-                ."     {$giftCount} ".Str::plural('page', $giftCount).": one card per {$gift->getLabel()} package.\n\n";
-        }
+        $giftCards = self::GIFT_CARDS_FILE;
+        $pages = $count.' '.Str::plural('page', $count);
+        $serials = $count === 0 ? '' : ' ('.QrCode::query()->orderBy('id')->value('serial').' to '.QrCode::query()->orderByDesc('id')->value('serial').')';
 
         $cards = $withCards ? <<<TXT
         READY-TO-PRINT CARDS (use these)
 
-        {$giftFiles}  Every gift card has its OWN QR code, and shows its code as text at the
-          bottom right (card_text in codes.csv). Within each file, cards are in serial
-          order. All {$count} gift cards together match the {$count} rows of codes.csv.
-          Print every page exactly ONCE. Never print a gift card twice.
+          {$giftCards}
+             {$pages}: ALL the gift cards, one card per gift package, in serial order{$serials}.
+             Every gift card has its OWN QR code, and shows its code as text at the
+             bottom right (card_text in codes.csv). They match the {$count} rows of codes.csv.
+             Print every page exactly ONCE. Never print a gift card twice.
 
           {$tryAgainCard}
              1 page. Print this same card for EVERY package without a gift.{$tryAgainText}

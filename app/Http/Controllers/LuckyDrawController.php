@@ -13,13 +13,11 @@ use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 /**
- * The lucky draw screens people see after scanning the QR card in their pack
- * (placeholder design until Yara's screen designs arrive).
+ * The lucky draw screens people see after scanning the QR card in their pack.
  *
- *   1 menu → 2 enter lucky draw → 3/4 congratulations → 5 details → 6 review → 8 received
- *                               ↘ 7 thanks for joining in (cards without a gift)
- *
- * Gift cards: /r/{code}/…  ·  Try-again card: /try-again/…  ·  No card: / (type the code)
+ *   Gift card (/r/{code}):        1 name and contact number → 2 congratulations, Yara House {n} → 3 Merry Christmas
+ *   Try-again card (/try-again):  menu → enter lucky draw → thanks for joining in
+ *   No card (/):                  menu → type the code on the card → one of the above
  */
 class LuckyDrawController extends Controller
 {
@@ -61,9 +59,8 @@ class LuckyDrawController extends Controller
         }
 
         $qrCode->recordScan();
-        $request->session()->put(self::MENU, route('redeem.show', $qrCode->code));
 
-        return redirect()->route('lucky.result', $qrCode->code);
+        return redirect()->route('redeem.show', $qrCode->code);
     }
 
     // ---- Try-again card (every pack without a gift) -------------------------
@@ -97,105 +94,46 @@ class LuckyDrawController extends Controller
 
     // ---- Gift cards (each has its own code) ---------------------------------
 
-    /** Screen 1 for a gift card: where its QR code points. */
-    public function giftMenu(Request $request, string $code): View
-    {
-        $qrCode = $this->qrCode($code);
-
-        // Reopening the menu for the How to Join pop-up is not a new scan.
-        if (! $this->claimedHere($request, $qrCode) && ! $request->boolean('how-to-join')) {
-            $qrCode->recordScan();
-        }
-
-        return $this->menu($request, route('lucky.draw', $qrCode->code));
-    }
-
-    /** Screen 2. */
-    public function giftDraw(string $code): View
-    {
-        return view('lucky-draw.draw', ['resultUrl' => route('lucky.result', $this->qrCode($code)->code)]);
-    }
-
-    /** Screens 3 and 4, or the outcome if this gift was already claimed. */
-    public function giftResult(Request $request, string $code): View|RedirectResponse
+    /**
+     * Where a gift card's QR code points: screen 1, the winner's name and
+     * contact number. Once they've claimed it, the same card takes them
+     * straight back to their Yara House number.
+     *
+     * Every visit straight from the QR code is counted. Coming back from
+     * another page of the site (a form with a mistake, the Terms &
+     * Conditions) is the same person, so it isn't.
+     */
+    public function giftCard(Request $request, string $code): View|RedirectResponse
     {
         $qrCode = $this->qrCode($code);
 
         if ($this->claimedHere($request, $qrCode)) {
-            return redirect()->route('lucky.received', $qrCode->code);
+            return redirect()->route('lucky.result', $qrCode->code);
+        }
+
+        if (! $this->cameFromThisSite($request)) {
+            $qrCode->recordScan();
         }
 
         if ($qrCode->claim !== null) {
             return $this->alreadyClaimed($qrCode);
         }
 
-        return view('lucky-draw.prize', ['gift' => $qrCode->gift, 'code' => $qrCode->code]);
+        // "Back to Menu" on the Terms & Conditions returns to this form.
+        $request->session()->put(self::MENU, route('redeem.show', $qrCode->code));
+
+        return view('lucky-draw.details', ['code' => $qrCode->code]);
     }
 
-    /** Screen 5. */
-    public function details(Request $request, string $code): View|RedirectResponse
+    /** "Continue" on screen 1: the gift is claimed. */
+    public function store(ClaimDetailsRequest $request, ClaimGift $claimGift, string $code): RedirectResponse
     {
         $qrCode = $this->qrCode($code);
-
-        if ($qrCode->claim !== null) {
-            return redirect()->route('lucky.result', $qrCode->code);
-        }
-
-        return view('lucky-draw.details', [
-            'code' => $qrCode->code,
-            'draft' => $this->draft($request, $qrCode),
-        ]);
-    }
-
-    public function saveDetails(ClaimDetailsRequest $request, string $code): RedirectResponse
-    {
-        $qrCode = $this->qrCode($code);
-
-        if ($qrCode->claim !== null) {
-            return redirect()->route('lucky.result', $qrCode->code);
-        }
-
-        $request->session()->put($this->draftKey($qrCode), $request->details());
-
-        return redirect()->route('lucky.review', $qrCode->code);
-    }
-
-    /** Screen 6. */
-    public function review(Request $request, string $code): View|RedirectResponse
-    {
-        $qrCode = $this->qrCode($code);
-        $draft = $this->draft($request, $qrCode);
-
-        if ($qrCode->claim !== null || $draft === null) {
-            return redirect()->route($qrCode->claim !== null ? 'lucky.result' : 'lucky.details', $qrCode->code);
-        }
-
-        return view('lucky-draw.review', [
-            'code' => $qrCode->code,
-            'draft' => $draft,
-            'phone' => ClaimDetailsRequest::localPhone($draft['phone']),
-        ]);
-    }
-
-    /** "Confirm & Submit" on screen 6. */
-    public function store(Request $request, ClaimGift $claimGift, string $code): RedirectResponse
-    {
-        $qrCode = $this->qrCode($code);
-        $draft = $this->draft($request, $qrCode);
-
-        if ($draft === null) {
-            return redirect()->route('lucky.details', $qrCode->code);
-        }
 
         try {
             $claim = $claimGift->handle(
                 $qrCode,
-                [
-                    'name' => $draft['first_name'].' '.$draft['last_name'],
-                    'phone' => $draft['phone'],
-                    'email' => null,
-                    'nic' => null,
-                ],
+                [...$request->details(), 'email' => null, 'nic' => null],
                 $request->ip(),
                 $request->userAgent(),
             );
@@ -203,22 +141,37 @@ class LuckyDrawController extends Controller
             return redirect()->route('lucky.result', $qrCode->code);
         }
 
-        $request->session()->forget($this->draftKey($qrCode));
         $request->session()->put($this->claimKey($qrCode), $claim->reference);
 
-        return redirect()->route('lucky.received', $qrCode->code);
+        return redirect()->route('lucky.result', $qrCode->code);
     }
 
-    /** Screen 8. */
-    public function received(Request $request, string $code): View|RedirectResponse
+    /** Screen 2: which Yara House holds the winner's gift. */
+    public function giftResult(Request $request, string $code): View|RedirectResponse
+    {
+        $qrCode = $this->qrCode($code);
+
+        if ($this->claimedHere($request, $qrCode)) {
+            return view('lucky-draw.prize', ['houseNumber' => $qrCode->house_number, 'code' => $qrCode->code]);
+        }
+
+        if ($qrCode->claim !== null) {
+            return $this->alreadyClaimed($qrCode);
+        }
+
+        return redirect()->route('redeem.show', $qrCode->code);
+    }
+
+    /** Screen 3. */
+    public function merryChristmas(Request $request, string $code): View|RedirectResponse
     {
         $qrCode = $this->qrCode($code);
 
         if (! $this->claimedHere($request, $qrCode)) {
-            return redirect()->route('lucky.result', $qrCode->code);
+            return redirect()->route('redeem.show', $qrCode->code);
         }
 
-        return view('lucky-draw.received', ['menuUrl' => route('redeem.show', $qrCode->code)]);
+        return view('lucky-draw.merry-christmas');
     }
 
     // ---- Menu information pages ---------------------------------------------
@@ -280,7 +233,7 @@ class LuckyDrawController extends Controller
                 'The prize on this card was claimed on '.$qrCode->claim->created_at->format('j F Y').'.',
                 'Each card can only be used once. If you claimed it yourself, our team will contact you.',
             ],
-            'menuUrl' => route('redeem.show', $qrCode->code),
+            'menuUrl' => route('home'),
         ]);
     }
 
@@ -319,19 +272,6 @@ class LuckyDrawController extends Controller
         $claim = $qrCode->claim;
 
         return $claim !== null && $request->session()->get($this->claimKey($qrCode)) === $claim->reference;
-    }
-
-    /**
-     * @return array{first_name: string, last_name: string, phone: string}|null
-     */
-    private function draft(Request $request, QrCode $qrCode): ?array
-    {
-        return $request->session()->get($this->draftKey($qrCode));
-    }
-
-    private function draftKey(QrCode $qrCode): string
-    {
-        return "lucky_draw.details.{$qrCode->getKey()}";
     }
 
     private function claimKey(QrCode $qrCode): string

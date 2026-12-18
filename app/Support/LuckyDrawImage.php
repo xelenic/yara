@@ -6,8 +6,8 @@ namespace App\Support;
  * Addresses of the lucky draw images in public/images/lucky-draw.
  *
  * Images are looked up by name in this order: .webp, .png, .jpg, .svg. The
- * placeholders are SVGs, so dropping the designer's "hero.webp" next to
- * "hero.svg" replaces the placeholder without any code change.
+ * placeholders are SVGs, so dropping the designer's "palm-frond.webp" next to
+ * "palm-frond.svg" replaces the placeholder without any code change.
  *
  * Each address carries a version taken from the file's modification time,
  * so when an image is replaced under the same name, browsers and CDNs
@@ -19,7 +19,7 @@ final class LuckyDrawImage
     private const EXTENSIONS = ['webp', 'png', 'jpg', 'svg'];
 
     /**
-     * @param  string  $name  File name without extension, e.g. "logo" or "hero".
+     * @param  string  $name  File name without extension, e.g. "logo" or "palm-frond".
      */
     public static function url(string $name): string
     {

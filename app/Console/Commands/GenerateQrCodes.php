@@ -13,9 +13,10 @@ use Symfony\Component\Console\Input\InputOption;
 use function Laravel\Prompts\confirm;
 
 /**
- * One option per gift, taken from the Gift enum, e.g.
- * php artisan app:generate-qr-codes --smart-tv=1 --power-bank=3
- * Gifts left out use their quantity in config/promo.php "gifts".
+ * One option per gift, taken from the Gift enum, listing its Yara House
+ * numbers (one code per house), e.g.
+ * php artisan app:generate-qr-codes --smart-tv=17 --galaxy-tab=4,23
+ * Gifts left out use their houses in config/promo.php "gifts".
  */
 class GenerateQrCodes extends Command
 {
@@ -26,7 +27,7 @@ class GenerateQrCodes extends Command
     protected function configure(): void
     {
         foreach (Gift::cases() as $gift) {
-            $this->addOption($gift->optionName(), null, InputOption::VALUE_REQUIRED, "Number of gift packages with a card for: {$gift->getLabel()}");
+            $this->addOption($gift->optionName(), null, InputOption::VALUE_REQUIRED, "Yara House numbers for: {$gift->getLabel()}, e.g. 4,23");
         }
     }
 
@@ -35,12 +36,20 @@ class GenerateQrCodes extends Command
         $gifts = [];
 
         foreach (Gift::cases() as $gift) {
-            $gifts[$gift->value] = (int) ($this->option($gift->optionName()) ?? $gift->defaultCount());
+            $option = $this->option($gift->optionName());
 
-            $this->components->twoColumnDetail($gift->getLabel(), (string) $gifts[$gift->value]);
+            try {
+                $gifts[$gift->value] = $option === null ? $gift->houseNumbers() : QrCodeGenerator::parseHouseNumbers($option);
+            } catch (InvalidArgumentException $e) {
+                $this->components->error("--{$gift->optionName()}: {$e->getMessage()}");
+
+                return self::FAILURE;
+            }
+
+            $this->components->twoColumnDetail($gift->getLabel(), 'House '.(implode(', ', $gifts[$gift->value]) ?: '-'));
         }
 
-        $this->components->twoColumnDetail('Unique gift QR codes', (string) array_sum($gifts));
+        $this->components->twoColumnDetail('Unique gift QR codes', (string) array_sum(array_map(count(...), $gifts)));
         $this->components->twoColumnDetail('Gift QR codes link to', rtrim((string) config('promo.qr_base_url'), '/').'/r/…');
         $this->components->twoColumnDetail('Shared "try again" QR links to', QrCode::tryAgainUrl());
 

@@ -8,7 +8,7 @@ use Filament\Support\Contracts\HasLabel;
 /**
  * The prizes in the lucky draw. Every screen, the admin panel, the
  * generate command and the print export read the prizes from here, so
- * adding or renaming a prize only needs this file (plus its default count
+ * adding or renaming a prize only needs this file (plus its house numbers
  * in config/promo.php "gifts" and its image in public/images/lucky-draw).
  *
  * Yara's prize list (the client's "Gift Numbering" sheet, 25 gifts).
@@ -64,11 +64,13 @@ enum Gift: string implements HasColor, HasLabel
     }
 
     /**
-     * How many codes to generate for this gift unless told otherwise (config promo.gifts).
+     * The numbered houses at Yara House holding this gift, one code each, unless told otherwise (config promo.gifts).
+     *
+     * @return list<int>
      */
-    public function defaultCount(): int
+    public function houseNumbers(): array
     {
-        return (int) config("promo.gifts.{$this->value}", 0);
+        return array_values(array_map(intval(...), (array) config("promo.gifts.{$this->value}", [])));
     }
 
     public function getColor(): string

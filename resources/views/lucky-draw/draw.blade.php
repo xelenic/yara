@@ -4,12 +4,12 @@
     the home page there is no code yet, so people type the one printed on their card.
 --}}
 <x-layouts.lucky-draw title="Enter Lucky Draw">
-    <p class="mt-[12cqw] animate-rise-in text-center font-title text-[6.2cqw] leading-tight font-semibold text-navy [animation-delay:0.3s]">
+    <p class="mt-[10cqw] animate-rise-in text-center font-title text-[6.2cqw] leading-tight font-semibold [animation-delay:0.3s]">
         Enter for a chance to win a prize.
     </p>
 
     @if ($resultUrl)
-        <x-lucky.button :href="$resultUrl" variant="navy" size="lg" primary data-draw class="mt-[5cqw] w-[72cqw] animate-pop-in [animation-delay:0.5s]">
+        <x-lucky.button :href="$resultUrl" variant="white" size="lg" primary data-draw class="mt-[5cqw] w-[72cqw] animate-pop-in [animation-delay:0.5s]">
             Enter Lucky Draw
         </x-lucky.button>
     @else
@@ -37,8 +37,8 @@
                 required
                 @error('code') aria-invalid="true" aria-errormessage="code-error" @enderror
                 @class([
-                    'mt-[2.5cqw] w-[78cqw] rounded-full border-[0.6cqw] bg-white px-[5cqw] py-[2.6cqw] text-center font-title text-[5.2cqw] font-bold tracking-wide text-navy uppercase shadow-inner transition duration-200 placeholder:font-sans placeholder:font-normal placeholder:text-stone-400 focus:scale-[1.02] focus:ring-[1cqw] focus:ring-navy/25 focus:outline-none',
-                    'border-navy' => ! $errors->has('code'),
+                    'mt-[2.5cqw] w-[78cqw] rounded-full border-[0.6cqw] bg-white px-[5cqw] py-[2.6cqw] text-center font-title text-[5.2cqw] font-bold tracking-wide text-navy uppercase shadow-inner transition duration-200 placeholder:font-sans placeholder:font-normal placeholder:text-stone-400 focus:scale-[1.02] focus:ring-[1cqw] focus:ring-sky/50 focus:outline-none',
+                    'border-sky' => ! $errors->has('code'),
                     'animate-shake border-orange [animation-delay:0.5s]' => $errors->has('code'),
                 ])
             >
@@ -48,7 +48,7 @@
                 </p>
             @enderror
 
-            <x-lucky.button variant="navy" size="lg" primary class="mt-[4cqw] w-[72cqw]">Enter Lucky Draw</x-lucky.button>
+            <x-lucky.button variant="white" size="lg" primary class="mt-[4cqw] w-[72cqw]">Enter Lucky Draw</x-lucky.button>
         </form>
     @endif
 
@@ -56,20 +56,18 @@
         One entry per card.
     </p>
 
-    <img
-        src="{{ \App\Support\LuckyDrawImage::url('tree') }}"
-        alt=""
-        width="900"
-        height="900"
-        class="mt-[6cqw] h-auto w-[54cqw] animate-rise-in [animation-delay:0.85s]"
-    >
+    <div class="mt-[7cqw] animate-pop-in [animation-delay:0.85s]">
+        <x-lucky.bubble class="w-[40cqw] animate-float [animation-delay:1.6s]">
+            <img src="{{ \App\Support\LuckyDrawImage::url('gift-box') }}" alt="" width="300" height="300" class="h-auto w-[54%] drop-shadow-[0_2cqw_2cqw_rgba(0,0,0,0.3)]">
+        </x-lucky.bubble>
+    </div>
 
     @if ($resultUrl)
         {{-- "Drawing your entry…": a short moment of suspense before the result. --}}
-        <div id="drawing" class="fixed inset-0 z-50 hidden flex-col items-center justify-center bg-cream/95 backdrop-blur-sm" role="status" aria-live="polite">
+        <div id="drawing" class="fixed inset-0 z-50 hidden flex-col items-center justify-center bg-navy/95 backdrop-blur-sm" role="status" aria-live="polite">
             <div class="@container w-full max-w-[480px] text-center">
-                <img src="{{ \App\Support\LuckyDrawImage::url('logo') }}" alt="" class="lucky-drawing-logo mx-auto h-auto w-[60cqw] drop-shadow-[0_2cqw_3cqw_rgba(0,0,0,0.25)]">
-                <p class="lucky-drawing-text mt-[6cqw] font-title text-[7.2cqw] font-bold text-navy">Drawing your entry</p>
+                <img src="{{ \App\Support\LuckyDrawImage::url('logo-white') }}" alt="" class="lucky-drawing-logo mx-auto h-auto w-[60cqw] drop-shadow-[0_2cqw_3cqw_rgba(0,0,0,0.25)]">
+                <p class="lucky-drawing-text mt-[6cqw] font-title text-[7.2cqw] font-bold text-white">Drawing your entry</p>
             </div>
         </div>
 
