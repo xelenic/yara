@@ -12,6 +12,10 @@ export default defineConfig({
                 bunny('Instrument Sans', {
                     weights: [400, 500, 600],
                 }),
+                // Headings and buttons on the lucky draw screens (Garamond, as in the brand guide).
+                bunny('EB Garamond', {
+                    weights: [600, 700],
+                }),
             ],
         }),
         tailwindcss(),
