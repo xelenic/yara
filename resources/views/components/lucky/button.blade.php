@@ -30,7 +30,7 @@
     // Labels stay on one line.
     $classes = "group relative inline-flex shrink-0 items-center justify-center gap-[1.5cqw] overflow-hidden rounded-full text-center font-title leading-none font-bold whitespace-nowrap {$colors} {$sizes} "
         .'transition duration-200 ease-out hover:-translate-y-[0.8cqw] hover:scale-[1.03] active:translate-y-0 active:scale-[0.95] '
-        .'focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-orange '
+        .'focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-sky '
         .'disabled:pointer-events-none disabled:opacity-70'
         .($primary ? ' lucky-shine-idle animate-glow' : '');
 @endphp

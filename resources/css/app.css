@@ -10,16 +10,14 @@
     /* Headings and button labels on the lucky draw screens: Garamond, as in the brand guide. */
     --font-title: 'EB Garamond', Garamond, Georgia, 'Times New Roman', serif;
 
-    /* Yara brand colours (brand guide "Brand Logos & Colors").
-       Primary: Pantone 4154C navy, light blue, white. Secondary: Pantone 151C orange, cream.
-       Orange fails contrast as a text or button colour with white, so it is used for
-       accents only (glows, stars, ribbons, large bold titles on navy). */
-    --color-navy: #114376;      /* Pantone 4154C: logo, top band, headings, main buttons, text */
+    /* Yara brand colours (brand guide "Brand Logos & Colors"): Pantone 4154C navy,
+       light blue and white. The guide's secondary orange is not used anywhere on the
+       lucky draw, at the client's request. Errors use red-600, Tailwind's own red. */
+    --color-navy: #114376;      /* Pantone 4154C: page background, headings, buttons in panels, text */
     --color-navy-light: #1a5592; /* hover on navy */
     --color-navy-deep: #0b2f54;  /* page outside the phone column, gradients */
-    --color-sky: #84bbe4;       /* primary light blue: secondary buttons, rings */
-    --color-orange: #fd8301;    /* Pantone 151C: accents only */
-    --color-cream: #fef5e4;     /* RGB FEF5E4: page background (alternate logo background) */
+    --color-sky: #84bbe4;       /* primary light blue: secondary buttons, rings, accents */
+    --color-cream: #fef5e4;     /* RGB FEF5E4: the logo's alternate background */
 
     /* Lucky draw motion. Entrances use "both" so elements start hidden and stay in place. */
     --animate-drop-in: drop-in 0.9s cubic-bezier(0.2, 1.35, 0.4, 1) both;
@@ -55,10 +53,10 @@
         0%, 100% { transform: rotate(-4deg); }
         50% { transform: rotate(5deg); }
     }
-    /* Halo around main buttons: light blue (--lucky-glow, set by the layout); orange by default. */
+    /* Light blue halo around main buttons. */
     @keyframes glow {
-        0%, 100% { box-shadow: 0 1cqw 2cqw rgba(0, 0, 0, 0.18), 0 0 0 0 rgb(var(--lucky-glow, 253 131 1) / 0); }
-        50% { box-shadow: 0 1cqw 2cqw rgba(0, 0, 0, 0.18), 0 0 0 1.6cqw rgb(var(--lucky-glow, 253 131 1) / 0.3); }
+        0%, 100% { box-shadow: 0 1cqw 2cqw rgba(0, 0, 0, 0.18), 0 0 0 0 rgb(132 187 228 / 0); }
+        50% { box-shadow: 0 1cqw 2cqw rgba(0, 0, 0, 0.18), 0 0 0 1.6cqw rgb(132 187 228 / 0.35); }
     }
     @keyframes shake {
         0%, 100% { transform: translateX(0); }
@@ -106,15 +104,15 @@
         0 3cqw 6cqw rgba(0, 0, 0, 0.25);
 }
 
-/* "Claim your Prize", the one button on the menu: a ring of light runs round
-   its edge (light blue, white, orange), and ripples spread out behind it. */
+/* "Claim your Prize", the one button on the menu: two bands of white light
+   run round its light blue edge, and ripples spread out behind it. */
 @property --lucky-angle {
     syntax: '<angle>';
     initial-value: 0deg;
     inherits: false;
 }
 .lucky-claim-ring {
-    background: conic-gradient(from var(--lucky-angle), #84bbe4, #ffffff 25%, #fd8301 40%, #ffffff 55%, #84bbe4 75%, #84bbe4);
+    background: conic-gradient(from var(--lucky-angle), #84bbe4 0%, #84bbe4 14%, #ffffff 26%, #c6e0f4 34%, #2a64a3 42%, #84bbe4 52%, #84bbe4 64%, #ffffff 76%, #c6e0f4 84%, #2a64a3 92%, #84bbe4 100%);
     animation: lucky-claim-spin 3s linear infinite;
 }
 @keyframes lucky-claim-spin {

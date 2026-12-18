@@ -39,11 +39,11 @@
                 @class([
                     'mt-[2.5cqw] w-[78cqw] rounded-full border-[0.6cqw] bg-white px-[5cqw] py-[2.6cqw] text-center font-title text-[5.2cqw] font-bold tracking-wide text-navy uppercase shadow-inner transition duration-200 placeholder:font-sans placeholder:font-normal placeholder:text-stone-400 focus:scale-[1.02] focus:ring-[1cqw] focus:ring-sky/50 focus:outline-none',
                     'border-sky' => ! $errors->has('code'),
-                    'animate-shake border-orange [animation-delay:0.5s]' => $errors->has('code'),
+                    'animate-shake border-red-600 [animation-delay:0.5s]' => $errors->has('code'),
                 ])
             >
             @error('code')
-                <p id="code-error" role="alert" class="mt-[2cqw] w-[82cqw] animate-pop-in rounded-[3cqw] bg-white px-[3cqw] py-[1.5cqw] text-center text-[4.4cqw] text-navy ring-[0.4cqw] ring-orange/60">
+                <p id="code-error" role="alert" class="mt-[2cqw] w-[82cqw] animate-pop-in rounded-[3cqw] bg-white px-[3cqw] py-[1.5cqw] text-center text-[4.4cqw] text-navy ring-[0.4cqw] ring-red-600/70">
                     {{ $message }}
                 </p>
             @enderror

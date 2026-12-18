@@ -31,10 +31,9 @@
         @fonts
         @vite(['resources/css/app.css'])
     </head>
-    {{-- Outside the phone-width column (tablets, desktop) the page stays a deep navy.
-         Buttons glow light blue: an orange halo turns muddy on navy. --}}
+    {{-- Outside the phone-width column (tablets, desktop) the page stays a deep navy. --}}
     <body class="lucky min-h-svh bg-navy-deep font-sans text-white antialiased">
-        <div class="@container relative mx-auto flex min-h-svh w-full max-w-[480px] flex-col overflow-hidden bg-navy shadow-2xl shadow-black/40 [--lucky-glow:132_187_228]">
+        <div class="@container relative mx-auto flex min-h-svh w-full max-w-[480px] flex-col overflow-hidden bg-navy shadow-2xl shadow-black/40">
             {{-- Behind everything: palm fronds swaying gently in two corners, and the waves. --}}
             <div class="pointer-events-none absolute inset-0" aria-hidden="true">
                 <img src="{{ LuckyDrawImage::url('palm-frond') }}" alt="" width="330" height="330" class="absolute -top-[4cqw] -left-[6cqw] h-auto w-[31cqw] origin-top-left animate-sway">

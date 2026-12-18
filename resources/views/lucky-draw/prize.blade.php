@@ -13,9 +13,9 @@
 
         <p class="mt-[5cqw] text-[4.3cqw] font-semibold tracking-[0.12em] uppercase">Your gift awaits in</p>
 
-        {{-- A little house with the number on it, edged in orange. --}}
+        {{-- A little house with the number on it, edged in light blue. --}}
         <div class="relative mt-[3cqw] w-[54cqw] animate-pop-in drop-shadow-[0_1.5cqw_2cqw_rgba(0,0,0,0.18)] [animation-delay:0.5s]">
-            <div class="absolute inset-0 bg-orange {{ $houseShape }}" aria-hidden="true"></div>
+            <div class="absolute inset-0 bg-sky {{ $houseShape }}" aria-hidden="true"></div>
             <p class="relative m-[1.3cqw] flex flex-col items-center bg-navy px-[4cqw] pt-[12cqw] pb-[4cqw] text-white {{ $houseShape }}">
                 <span class="font-title text-[4.4cqw] leading-none font-bold tracking-[0.14em] whitespace-nowrap text-sky uppercase">Yara House</span>
                 <span class="mt-[1cqw] font-title text-[21cqw] leading-none font-bold">{{ $houseNumber }}</span>

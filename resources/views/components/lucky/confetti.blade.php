@@ -5,9 +5,8 @@
 @props(['pieces' => 36])
 
 @php
-    // Yara brand colours that show up on the navy page: light blue, orange, white, cream,
-    // a lighter orange and a paler blue. Navy only shows over a white panel, so it's used least.
-    $colors = ['#84bbe4', '#fd8301', '#ffffff', '#fef5e4', '#ffb15c', '#cfe6f7', '#114376'];
+    // Yara's blues and white (no orange). Navy only shows over a white panel, so it's used least.
+    $colors = ['#84bbe4', '#ffffff', '#c6e0f4', '#5f9fd3', '#ffffff', '#a9d1f0', '#114376'];
 @endphp
 
 <div class="lucky-confetti" aria-hidden="true">

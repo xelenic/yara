@@ -10,7 +10,7 @@
 
 <dialog id="how-to-join" class="lucky-dialog m-auto w-full max-w-[480px] overflow-visible bg-transparent p-0" aria-labelledby="how-to-join-title">
     <div class="@container w-full px-[9cqw] py-[6cqw]">
-        <h2 id="how-to-join-title" class="text-center font-title text-[9.6cqw] leading-none font-bold text-orange uppercase [paint-order:stroke_fill] [-webkit-text-stroke:1.2cqw_#0b2f54]">
+        <h2 id="how-to-join-title" class="text-center font-title text-[9.6cqw] leading-none font-bold text-white uppercase [paint-order:stroke_fill] [-webkit-text-stroke:1.2cqw_#0b2f54]">
             How to Join
         </h2>
 
@@ -21,20 +21,20 @@
             <img src="{{ LuckyDrawImage::url('stars-right') }}" alt="" class="pointer-events-none absolute -top-[22cqw] -right-[6cqw] w-[26cqw]" aria-hidden="true">
 
             <form method="dialog" class="absolute -top-[30cqw] -right-[2cqw] z-10">
-                <button class="flex size-[8cqw] items-center justify-center rounded-full bg-white text-[5cqw] leading-none text-navy shadow-md transition hover:scale-110 active:scale-95 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-orange" aria-label="Close">
+                <button class="flex size-[8cqw] items-center justify-center rounded-full bg-white text-[5cqw] leading-none text-navy shadow-md transition hover:scale-110 active:scale-95 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-sky" aria-label="Close">
                     &#10005;
                 </button>
             </form>
 
             <div class="rounded-[6cqw] bg-[linear-gradient(180deg,#1a5592_0%,#114376_55%,#0b2f54_100%)] px-[5cqw] pt-[11cqw] pb-[7cqw] text-center text-white shadow-[0_3cqw_6cqw_rgba(0,0,0,0.25)] ring-[0.6cqw] ring-sky/60">
-                <p class="font-title text-[5.4cqw] font-bold text-orange">Step 1</p>
+                <p class="font-title text-[5.4cqw] font-bold text-sky">Step 1</p>
                 <p class="mt-[1cqw] text-[5cqw] leading-snug">
                     To participate, purchase a {{ config('promo.product') }}.
                 </p>
 
                 <img src="{{ LuckyDrawImage::url('product-pack') }}" alt="" width="520" height="600" class="mx-auto my-[4cqw] h-auto w-[34cqw] drop-shadow-[0_2cqw_3cqw_rgba(0,0,0,0.35)]">
 
-                <p class="font-title text-[5.4cqw] font-bold text-orange">Step 2</p>
+                <p class="font-title text-[5.4cqw] font-bold text-sky">Step 2</p>
                 <p class="mt-[1cqw] text-[5cqw] leading-snug">
                     Find the QR card inside your pack, scan it, and enter your details on this site to redeem your prize instantly.
                 </p>

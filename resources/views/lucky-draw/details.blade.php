@@ -31,13 +31,13 @@
                             required
                             @error($field) aria-invalid="true" aria-errormessage="{{ $field }}-error" @enderror
                             @class([
-                                'mt-[2cqw] w-full rounded-none border-b-[0.7cqw] bg-transparent px-[1cqw] py-[1.8cqw] text-[5.4cqw] text-stone-900 transition-colors duration-200 placeholder:text-stone-400 focus:border-orange focus:bg-sky/10 focus:outline-none',
+                                'mt-[2cqw] w-full rounded-none border-b-[0.7cqw] bg-transparent px-[1cqw] py-[1.8cqw] text-[5.4cqw] text-stone-900 transition-colors duration-200 placeholder:text-stone-400 focus:border-sky focus:bg-sky/15 focus:outline-none',
                                 'border-navy' => ! $errors->has($field),
-                                'animate-shake border-orange [animation-delay:0.6s]' => $errors->has($field),
+                                'animate-shake border-red-600 [animation-delay:0.6s]' => $errors->has($field),
                             ])
                         >
                         @error($field)
-                            <p id="{{ $field }}-error" class="mt-[1.5cqw] text-[3.8cqw] leading-tight font-semibold text-navy"><span class="mr-[1cqw] inline-block size-[2.2cqw] rounded-full bg-orange align-middle" aria-hidden="true"></span>{{ $message }}</p>
+                            <p id="{{ $field }}-error" class="mt-[1.5cqw] text-[3.8cqw] leading-tight font-semibold text-navy"><span class="mr-[1cqw] inline-block size-[2.2cqw] rounded-full bg-red-600 align-middle" aria-hidden="true"></span>{{ $message }}</p>
                         @enderror
                     </div>
                 @endforeach
@@ -45,7 +45,7 @@
 
             <p class="mt-[8cqw] text-center text-[3.6cqw] leading-snug text-navy/80">
                 By continuing, you agree to the campaign
-                <a href="{{ route('lucky.terms') }}" target="_blank" rel="noopener" class="font-semibold underline underline-offset-2 hover:text-orange">Terms &amp; Conditions</a>.
+                <a href="{{ route('lucky.terms') }}" target="_blank" rel="noopener" class="font-semibold underline underline-offset-2 hover:text-navy-light">Terms &amp; Conditions</a>.
             </p>
 
             <div class="mt-auto flex justify-center pt-[6cqw]">
