@@ -167,7 +167,7 @@ class QrCodeExporter
         $color = strtoupper((string) config('promo.qr_color'));
         $tryAgainText = QrCode::tryAgainCardText() === null
             ? ''
-            : "\n     It shows the code ".QrCode::tryAgainCardText().' at the bottom right (the same on every copy).';
+            : "\n     It shows the code ".QrCode::tryAgainCardText().' at the bottom (the same on every copy).';
 
         $giftCards = self::GIFT_CARDS_FILE;
         $pages = $count.' '.Str::plural('page', $count);
@@ -179,7 +179,7 @@ class QrCodeExporter
           {$giftCards}
              {$pages}: ALL the gift cards, one card per gift package, in serial order{$serials}.
              Every gift card has its OWN QR code, and shows its code as text at the
-             bottom right (card_text in codes.csv). They match the {$count} rows of codes.csv.
+             bottom (card_text in codes.csv). They match the {$count} rows of codes.csv.
              Print every page exactly ONCE. Never print a gift card twice.
 
           {$tryAgainCard}

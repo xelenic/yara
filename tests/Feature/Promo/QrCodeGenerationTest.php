@@ -204,7 +204,7 @@ it('puts every gift card in one PDF, in serial order, without saying which gift 
 
     // No temporary card PDFs left behind.
     expect(glob(storage_path('app/private/cards-*.pdf')))->toBe([]);
-})->skip(! is_file(__DIR__.'/../../../resources/print/yara-qr-card-placeholder.pdf'), 'Card artwork PDF is not in this checkout.');
+})->skip(! is_file(__DIR__.'/../../../resources/print/yara-qr-card.pdf'), 'Card artwork PDF is not in this checkout.');
 
 it('prints a card for every code it generated, even when a gift has none', function () {
     generateCodes(smartTvs: 3, powerBanks: 0);
@@ -213,7 +213,7 @@ it('prints a card for every code it generated, even when a gift has none', funct
 
     expect(cardTexts($files[QrCodeExporter::GIFT_CARDS_FILE]))->toHaveCount(3)
         ->and($files['README.txt'])->toContain('3 pages: ALL the gift cards');
-})->skip(! is_file(__DIR__.'/../../../resources/print/yara-qr-card-placeholder.pdf'), 'Card artwork PDF is not in this checkout.');
+})->skip(! is_file(__DIR__.'/../../../resources/print/yara-qr-card.pdf'), 'Card artwork PDF is not in this checkout.');
 
 it('cleans up if building the cards fails halfway', function () {
     generateCodes(smartTvs: 2, powerBanks: 2);
@@ -224,7 +224,7 @@ it('cleans up if building the cards fails halfway', function () {
     // Neither the finished card PDFs nor the half-written ZIP are left behind.
     expect(glob(storage_path('app/private/cards-*.pdf')))->toBe([])
         ->and(glob(storage_path('app/private/qr-export-*.zip')))->toBe([]);
-})->skip(! is_file(__DIR__.'/../../../resources/print/yara-qr-card-placeholder.pdf'), 'Card artwork PDF is not in this checkout.');
+})->skip(! is_file(__DIR__.'/../../../resources/print/yara-qr-card.pdf'), 'Card artwork PDF is not in this checkout.');
 
 it('points the shared try-again QR at the try-again page', function () {
     config(['promo.qr_base_url' => 'https://promo.example.com/']);

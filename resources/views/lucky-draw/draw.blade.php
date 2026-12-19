@@ -23,7 +23,7 @@
             @csrf
 
             <label for="code" class="text-center text-[4.6cqw] leading-tight">
-                Type the code printed at the bottom right of your card
+                Type the code printed at the bottom of your card
             </label>
             <input
                 id="code"

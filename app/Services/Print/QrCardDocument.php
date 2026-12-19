@@ -58,17 +58,17 @@ final class QrCardDocument extends Fpdi
     }
 
     /**
-     * Write one line of text in the current font, ending at $right (distance
-     * from the page's left edge) on the given baseline, in the document's units.
+     * Write one line of text in the current font, centred across the page on
+     * the given baseline (distance from the top), in the document's units.
      *
      * @param  string  $color  Hex colour, e.g. "#114376".
      */
-    public function rightAlignedText(string $text, float $right, float $baseline, string $color): void
+    public function centeredText(string $text, float $baseline, string $color): void
     {
         $this->_out(sprintf(
             'q %s BT %.4F %.4F Td (%s) Tj ET Q',
             self::rgbFill($color),
-            ($right - $this->GetStringWidth($text)) * $this->k,
+            ($this->w - $this->GetStringWidth($text)) / 2 * $this->k,
             ($this->h - $baseline) * $this->k,
             $this->_escape($text),
         ));

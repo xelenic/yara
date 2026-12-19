@@ -300,7 +300,7 @@ describe('typing the code (home page, no card scanned)', function () {
 
         $this->get('/draw')
             ->assertOk()
-            ->assertSee('Type the code printed at the bottom right of your card')
+            ->assertSee('Type the code printed at the bottom of your card')
             ->assertSee('action="'.route('redeem.search').'"', false);
     });
 

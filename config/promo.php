@@ -122,14 +122,15 @@ return [
     | printed onto, and the square box in that artwork where the QR code
     | goes, in millimetres from the card's top-left corner.
     |
-    | The default is a PLACEHOLDER 56 × 85 mm card, so the print export works
-    | before the real artwork arrives. When the designer's file is ready, set
-    | PROMO_CARD_TEMPLATE (or replace the file) and measure its QR box.
+    | The default is the designer's 56 × 85 mm "Yara Land Good Fortune" card
+    | ("56x85 mm - QR Token.pdf"), with its sample QR code and sample code text
+    | taken out. New artwork must leave both out too, or they would print
+    | underneath the real ones; measure its QR box again.
     |
     */
 
     'card' => [
-        'template' => env('PROMO_CARD_TEMPLATE', resource_path('print/yara-qr-card-placeholder.pdf')),
+        'template' => env('PROMO_CARD_TEMPLATE', resource_path('print/yara-qr-card.pdf')),
 
         'qr_box' => [
             'x' => 13.268,
@@ -143,13 +144,12 @@ return [
         // the QR code makes scans fail.
         'qr_margin' => env('PROMO_CARD_QR_MARGIN', 0.0),
 
-        // Hide the thin outline the designer drew around the box to mark the QR
-        // position. The artwork file itself is not changed.
+        // Hide a thin outline drawn exactly around the box to mark the QR position,
+        // if the artwork has one (the current card doesn't). The file is not changed.
         'remove_box_outline' => env('PROMO_CARD_REMOVE_BOX_OUTLINE', true),
 
-        // Each gift card's code, printed at the bottom right (e.g. "YR-QNTU8RJF7YCH")
-        // in the QR colour. It mirrors the "* Terms & Conditions Apply" text at the
-        // bottom left: same baseline, same distance from the edge.
+        // Each gift card's code, printed centred at the bottom (e.g. "YR-QNTU8RJF7YCH")
+        // in the QR colour, with the size and baseline of the designer's sample text.
         'code_text' => [
             'enabled' => env('PROMO_CARD_CODE_TEXT', true),
             'prefix' => 'YR-',
@@ -161,7 +161,6 @@ return [
             // For another font: cd resources/fonts && php ../../vendor/setasign/fpdf/makefont/makefont.php /path/to/Font.ttf
             'font' => resource_path('fonts/StintUltraCondensed-Regular.json'),
             'size' => 10.5,      // pt; capitals about 2.5 mm tall
-            'right' => 3.08,     // mm from the card's right edge to the end of the text
             'baseline' => 82.81, // mm from the card's top
         ],
     ],

@@ -28,7 +28,7 @@ final class QrCardRenderer
 
     /**
      * @param  iterable<string|array{url: string, text?: string|null}>  $cards  One card per item, in this order:
-     *                                                                          the URL for its QR code, plus optional text printed at the bottom right.
+     *                                                                          the URL for its QR code, plus optional text printed centred at the bottom.
      * @return string Path to a temporary PDF file. The caller deletes it.
      */
     public function render(iterable $cards, string $title): string
@@ -67,7 +67,7 @@ final class QrCardRenderer
                 }
 
                 $pdf->SetFont('CardCode', '', $textStyle['size']);
-                $pdf->rightAlignedText($text, $size['width'] - $textStyle['right'], $textStyle['baseline'], $color);
+                $pdf->centeredText($text, $textStyle['baseline'], $color);
             }
         }
 
